@@ -5,8 +5,8 @@
  *
  * ОБНОВЛЕНИЕ
  *  1. Сначала выложить на сайт events.js, index.html и rotax/index.html, потом менять этот скрипт.
- *  2. Вставить файл целиком. Если токены были вписаны в SECRETS — перенести их в
- *     ⚙️ Настройки проекта → «Свойства скрипта»: GH_TOKEN и BOT_TOKEN. Тогда при обновлениях они не теряются.
+ *  2. Вставить файл целиком. Токенов в нём нет: GH_TOKEN (фото → GitHub) и BOT_TOKEN (Telegram) лежат
+ *     в отдельном файле Secrets.gs в самом Apps Script (var SECRETS = {...}) или в «Свойствах скрипта».
  *  3. Выбрать checkEvents → «Выполнить»: проверит events.js и токены.
  *  4. Выбрать setup → «Выполнить»: добавит в таблицы столбцы «Статус», «Код отмены», «Проверен».
  *  5. «Развернуть» → «Управление развёртываниями» → ✏️ → «Новая версия» → «Развернуть».
@@ -33,11 +33,6 @@ var SITE_URL = 'https://racechat.pt/';
 var TZ = 'Europe/Lisbon';
 var AUTH_MAX_AGE_H = 24;     // сколько живёт подпись Telegram
 
-// ⬇ Токены. В публичный репозиторий — только пустыми.
-var SECRETS = {
-  GH_TOKEN: '',     // GitHub fine-grained PAT: Contents Read and write, только Karting_Pt
-  BOT_TOKEN: ''     // Telegram-бот, который пишет участнику и в оргчат
-};
 var CORE_CHAT = -1003970912551;   // оргчат: «✅ Новая регистрация»
 var PAY = { revolut: 'https://revolut.me/renat1xmv', iban: 'LT843250088480951926', ibanName: 'Renat Ashrafedinov' };
 
@@ -554,9 +549,9 @@ function sendTelegram(chatId, text) {
   });
 }
 
-// Токен: из SECRETS, иначе из «Свойств скрипта»
+// Токен: из SECRETS (файл Secrets.gs, живёт только в Apps Script), иначе из «Свойств скрипта»
 function secret(name) {
-  return SECRETS[name] || PropertiesService.getScriptProperties().getProperty(name) || '';
+  return (typeof SECRETS !== 'undefined' && SECRETS[name]) || PropertiesService.getScriptProperties().getProperty(name) || '';
 }
 
 // Проверка из редактора: выбрать testTelegram → «Выполнить» → в оргчат придёт тестовое сообщение
