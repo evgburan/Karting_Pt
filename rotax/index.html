@@ -202,7 +202,7 @@ footer{border-top:1px solid var(--line);padding-block:22px 40px;color:var(--mute
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbyePWRgZqXMs90Tby6WzCnCHFyomEZ0ryLJxdDPG-bz2ziDgEmAqLeXgL1T0BPNs_KN/exec';
 const EVENT = 'rotax-nov';
-// Должно совпадать с EVENTS['rotax-nov'] в Apps Script
+// Должно совпадать с блоком rotax-nov в /events.js
 const SESSIONS = ['10:00–12:00', '12:00–14:00', '14:00–16:00'];
 const WINDOW_CAP = 12;
 const CLASSES = {
@@ -256,9 +256,8 @@ $('submit').onclick = () => {
   if (!name) { $('f-name').focus(); return say('Впиши имя.', 'err'); }
   if (!(h >= 120 && h <= 230)) { $('f-h').focus(); return say('Впиши рост в сантиметрах — он нужен для подгонки карта.', 'err'); }
   if (!(w >= 30 && w <= 200)) { $('f-w').focus(); return say('Впиши вес в килограммах — он нужен для подгонки карта.', 'err'); }
-  const tgUser = window.Telegram && Telegram.WebApp && Telegram.WebApp.initDataUnsafe && Telegram.WebApp.initDataUnsafe.user;
   $('submit').disabled = true; say('Записываем…');
-  jsonp({ action: 'register', name, handle: tg, session: pick.session, kart: pick.kart, height: h, weight: w, exp: $('f-exp').value, telegram_id: tgUser ? tgUser.id : '' }, d => {
+  jsonp({ action: 'register', name, handle: tg, session: pick.session, kart: pick.kart, height: h, weight: w, exp: $('f-exp').value, auth: (window.Telegram && Telegram.WebApp && Telegram.WebApp.initData) || '' }, d => {
     $('submit').disabled = false;
     if (!d) return say('Нет связи с сервером. Попробуй ещё раз или напиши @evgenybu.', 'err');
     if (!d.ok) { if (window.rcTrack) rcTrack('reg_fail', 'rotax-nov', d.reason || 'error'); if (d.reason === 'full') load(); return say(REASONS[d.reason] || 'Что-то пошло не так. Напиши @evgenybu.', 'err'); }

@@ -1,66 +1,37 @@
 /**
  * Катаемся Чатом — регистрации на гонки (racechat.pt)
- * Один проект Apps Script на все ивенты: каждый ивент пишет в свою таблицу (EVENTS ниже).
+ * Гонки описаны в events.js на сайте: этот скрипт читает их оттуда. Новая гонка → правим только events.js.
  * Код на чистом ES5 (var, без стрелок и шаблонных строк) — работает и на Rhino, и на V8.
  *
- * УСТАНОВКА (один раз)
- *  1. script.google.com → «Новый проект» → вставить этот файл целиком вместо Code.gs.
- *  2. Вписать в SECRETS ниже GH_TOKEN (фото → GitHub) и BOT_TOKEN (уведомления в Telegram) —
- *     те же, что в прошлом скрипте. Пустые → регистрация работает, просто без фото / без сообщений.
- *     (Можно вместо этого задать их в ⚙️ Настройки проекта → «Свойства скрипта».)
- *     ⚠️ Этот файл в репозитории хранится с ПУСТЫМИ токенами — репо публичный, токены туда не коммитить.
- *  3. Выбрать функцию setup → «Выполнить» → разрешить доступ (оформит обе таблицы).
- *  4. «Развернуть» → «Новое развёртывание» → тип «Веб-приложение»:
- *       Запуск от имени: «Я» · У кого есть доступ: «Все» → «Развернуть» → скопировать URL …/exec
- *     Этот URL — REG_API в index.html (один на оба ивента).
- *  ПОСЛЕ ЛЮБОЙ ПРАВКИ КОДА: «Развернуть» → «Управление развёртываниями» → ✏️ →
- *     Версия: «Новая версия» → «Развернуть». Просто сохранить — недостаточно. URL не меняется.
+ * ОБНОВЛЕНИЕ
+ *  1. Сначала выложить на сайт events.js, index.html и rotax/index.html, потом менять этот скрипт.
+ *  2. Вставить файл целиком. Если токены были вписаны в SECRETS — перенести их в
+ *     ⚙️ Настройки проекта → «Свойства скрипта»: GH_TOKEN и BOT_TOKEN. Тогда при обновлениях они не теряются.
+ *  3. Выбрать checkEvents → «Выполнить»: проверит events.js и токены.
+ *  4. Выбрать setup → «Выполнить»: добавит в таблицы столбцы «Статус», «Код отмены», «Проверен».
+ *  5. «Развернуть» → «Управление развёртываниями» → ✏️ → «Новая версия» → «Развернуть».
+ *     Просто сохранить — недостаточно. URL не меняется.
  *
- * API (совпадает с фронтендом)
- *  GET  ?event=ID&callback=cb                       → cb({ regs: [...] })
- *  GET  ?action=register&event=ID&callback=cb&...   → cb({ ok: true, regs }) | cb({ ok: false, reason })
- *       reason: full | duplicate | mate_dup | invalid | closed | busy | error
- *  POST { action: 'photo', event, name, handle, telegram_id, photoBase64 }  → фото в photos/{ключ}.jpg
+ * API
+ *  GET  ?action=events&lang=ru|pt|en        → { ok, events: [...] }  ближайшие гонки: дата, цена, сколько едут, места
+ *  GET  ?event=ID                           → { regs: [...] }
+ *  GET  ?action=register&event=ID&name=...  → { ok: true, code, regs, payment } | { ok: false, reason }
+ *  GET  ?action=cancel&event=ID&code=...    → { ok: true, refund, regs } | { ok: false, reason }
+ *  GET  ?action=my&auth=... | &code=...     → { ok: true, entries: [...] }   мои записи и оплата
+ *  POST { action: 'photo', event, code, photoBase64 }
+ *  К любому GET можно добавить callback=cb (JSONP). Те же действия доступны через POST с JSON.
+ *  reason: full | duplicate | mate_dup | invalid | closed | busy | not_found | unauthorized | error
+ *
+ * КТО ПИШЕТ
+ *  auth       строка initData из Telegram Mini App, подпись проверяется токеном бота
+ *  api_key    ключ для своего бота (только POST, свойство скрипта API_KEY). С ним верим telegram_id и username
+ *  без них    запись принимаем, но помечаем как непроверенную; присланный telegram_id игнорируем
  */
 
-var EVENTS = {
-  'campera-oct': {
-    title: 'Campera 18.10',
-    sheetId: '1mPkZ0Z3A_wfYig4qhG7PMeKQX6AWR9SRLlbe6t3E-yM',
-    kind: 'sprint',
-    open: true,
-    maxDrivers: 24,          // лимит пилотов
-    price: 55,
-    dmWhen: 'Ждём тебя 18 октября в 15:00 в Campera Karting (Carregado).',
-    dmFormat: '2 × (5 мин квалификации + 10 мин гонки), карты 390cc.'
-  },
-  'endurance-nov': {
-    title: 'Эндуранс KIP 01.11',
-    sheetId: '1Rpo827tpqXseK5GvJvH4I0x5Awl3zukg8Akvbmc95fo',
-    kind: 'endurance',
-    open: true,
-    maxTeams: 36,            // лимит команд (картов): команда = 1, Iron Man = 1, двое из жеребьёвки = 1
-    price: { team: 75, draft: 75, ironman: 130 },  // € с участника
-    dmWhen: 'Эндуранс · 1 ноября в 13:00, KIP Palmela.',
-    dmFormat: '15 мин квалификации + 50 мин гонки, 1 пит-стоп (≥ 3 мин) + джокер-круг. Карты Sodi RT-10 390cc.'
-  },
-  'rotax-nov': {
-    title: 'Rotax Almeirim 07.11',
-    sheetId: '1bOEKeKWwiZl2qZ5Y9ZCCvY_De7Wx-MjCEcalo4m8U0w',
-    kind: 'rental',          // прокат: пилот выбирает окно, класс карта — по желанию
-    open: true,
-    sessions: ['10:00–12:00', '12:00–14:00', '14:00–16:00'],
-    windowCap: 12,           // сколько пилотов в одном окне
-    classes: {
-      max:    { label: 'Rotax Max' },
-      dd2:    { label: 'Rotax DD2' },
-      junior: { label: 'Rotax Junior' }
-    },
-    price: null,             // цена уточняется — пока в DM пишем «пришлём отдельно»
-    dmWhen: 'Прокат Rotax · суббота, 7 ноября, Kartódromo de Almeirim.',
-    dmFormat: 'Сессии по 15 минут, шасси Tony Kart.'
-  }
-};
+var EVENTS_URL = 'https://racechat.pt/events.js';
+var SITE_URL = 'https://racechat.pt/';
+var TZ = 'Europe/Lisbon';
+var AUTH_MAX_AGE_H = 24;     // сколько живёт подпись Telegram
 
 // ⬇ Токены. В публичный репозиторий — только пустыми.
 var SECRETS = {
@@ -79,36 +50,47 @@ var COL = {
   mate: 'Напарник', mateHandle: 'Telegram напарника', team: 'Команда',
   tgid: 'Telegram ID', beginner: 'Новичок', hide: 'Скрыть ник',
   due: 'К оплате €', photo: 'Фото', paid: 'Оплачено', note: 'Комментарий',
-  session: 'Окно', kart: 'Карт', exp: 'Опыт', height: 'Рост, см', weight: 'Вес, кг'
+  session: 'Окно', kart: 'Карт', exp: 'Опыт', height: 'Рост, см', weight: 'Вес, кг',
+  status: 'Статус', code: 'Код отмены', verified: 'Проверен'
 };
-var BOOL_COLS = ['beginner', 'hide', 'paid'];
+var NEW_COLS = ['status', 'code', 'verified'];   // добавляются в таблицу сами
+var CANCELLED = 'Отменена';
+var BOOL_COLS = ['beginner', 'hide', 'paid', 'verified'];
 var MODE_LABEL = { team: 'Команда', draft: 'Жеребьёвка', ironman: 'Iron Man' };
 
 // ───────────────────────── HTTP ─────────────────────────
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
-  var cb = safeCallback(p.callback);
-  var out;
-  try {
-    out = p.action === 'register' ? register(p) : { regs: listRegs(p.event) };
-  } catch (err) {
-    console.error(err);
-    out = { ok: false, reason: 'error' };
-  }
-  return respond(out, cb);
+  return respond(handle(p, false), safeCallback(p.callback));
 }
 
 function doPost(e) {
-  var data = {};
-  try { data = JSON.parse(e.postData.contents); } catch (err) { return respond({ ok: false, reason: 'invalid' }); }
+  var data;
+  try { data = JSON.parse(e.postData.contents); } catch (err) { data = null; }
+  if (!data || typeof data !== 'object') return respond({ ok: false, reason: 'invalid' });
+  var trusted = false;
+  if (data.api_key) {
+    var key = secret('API_KEY');
+    if (key.length < 20 || String(data.api_key) !== key) return respond({ ok: false, reason: 'unauthorized' });
+    trusted = true;
+  }
+  return respond(handle(data, trusted));
+}
+
+function handle(p, trusted) {
   try {
-    if (data.action === 'photo') return respond(savePhoto(data));
+    if (p.action === 'register') return register(p, identify(p, trusted));
+    if (p.action === 'cancel') return cancel(p, identify(p, trusted));
+    if (p.action === 'my') return myEntries(p, identify(p, trusted));
+    if (p.action === 'photo') return savePhoto(p, identify(p, trusted));
+    if (p.action === 'events') return { ok: true, events: publicEvents(p.lang) };
+    if (p.action) return { ok: false, reason: 'invalid' };
+    return { regs: listRegs(p.event) };
   } catch (err) {
     console.error(err);
-    return respond({ ok: false, reason: 'error' });
+    return { ok: false, reason: 'error' };
   }
-  return respond({ ok: false, reason: 'invalid' });
 }
 
 function respond(obj, cb) {
@@ -123,22 +105,203 @@ function safeCallback(cb) {
   return /^[A-Za-z_$][A-Za-z0-9_$]{0,80}$/.test(cb || '') ? cb : '';
 }
 
+// ───────────────────────── Гонки (events.js) ─────────────────────────
+
+var _events = null;
+function events() {
+  if (_events) return _events;
+  var cache = CacheService.getScriptCache();
+  var raw = cache.get('events');
+  if (!raw) {
+    try {
+      raw = JSON.stringify(fetchEvents());
+      cache.put('events', raw, 300);
+      cache.put('events_backup', raw, 21600);
+    } catch (err) {
+      console.error(err);
+      raw = cache.get('events_backup');       // сайт недоступен или в файле опечатка — живём на прошлой копии
+      if (!raw) throw err;
+    }
+  }
+  _events = JSON.parse(raw);
+  return _events;
+}
+
+function fetchEvents() {
+  var resp = UrlFetchApp.fetch(EVENTS_URL, { muteHttpExceptions: true });
+  if (resp.getResponseCode() !== 200) throw new Error('events.js: HTTP ' + resp.getResponseCode());
+  return parseEvents(resp.getContentText('UTF-8'));
+}
+
+function parseEvents(text) {
+  var from = text.indexOf('[', text.indexOf('window.RC_EVENTS'));
+  var list = JSON.parse(text.slice(from, text.lastIndexOf(']') + 1));
+  var seen = {};
+  list.forEach(function (ev) {
+    if (!ev.id || seen[ev.id]) throw new Error('events.js: пустой или повторный id ' + ev.id);
+    seen[ev.id] = true;
+    if (isNaN(new Date(ev.start).getTime())) throw new Error('events.js: неверная дата start у ' + ev.id);
+    if (ev.status === 'open' && !ev.sheetId) throw new Error('events.js: нет sheetId у ' + ev.id);
+  });
+  return list;
+}
+
+function eventById(id) {
+  var list = events();
+  for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+  return null;
+}
+
+function isUpcoming(ev) { return !ev.done && new Date(ev.start).getTime() > new Date().getTime(); }
+function isOpen(ev) {
+  return ev.status === 'open' && isUpcoming(ev) && !(ev.regClose && new Date(ev.regClose).getTime() <= new Date().getTime());
+}
+
+function whenText(ev) {
+  var months = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  var d = new Date(ev.start);
+  return Number(Utilities.formatDate(d, TZ, 'd')) + ' ' + months[Number(Utilities.formatDate(d, TZ, 'M')) - 1] +
+    ' в ' + Utilities.formatDate(d, TZ, 'HH:mm') + ', ' + ev.venue;
+}
+
+// [{q,5},{r,10},{q,5},{r,10}] → «2 × (5 мин квалификации + 10 мин гонки), карты 390cc.»
+function formatText(ev) {
+  if (ev.dmFormat) return ev.dmFormat;
+  var parts = (ev.format || []).map(function (f) { return f.min + ' мин ' + (f.k === 'q' ? 'квалификации' : 'гонки'); });
+  var half = parts.length / 2;
+  var s = parts.join(' + ');
+  if (parts.length > 2 && parts.slice(0, half).join() === parts.slice(half).join()) s = '2 × (' + parts.slice(0, half).join(' + ') + ')';
+  if (ev.karts) s += (s ? ', ' : '') + ev.karts;
+  return s ? s + '.' : '';
+}
+
+function priceOf(ev, mode) {
+  if (ev.modes) return ev.modes[mode] ? ev.modes[mode].price * (ev.modes[mode].people || 1) : 0;
+  return ev.price || 0;
+}
+
+function capacity(ev, rows) {
+  if (ev.kind === 'endurance') return { unit: 'teams', going: pilotsUsed(rows), used: teamsUsed(rows), max: ev.maxTeams || 0 };
+  if (ev.kind === 'rental') return { unit: 'drivers', going: rows.length, used: rows.length, max: (ev.windowCap || 0) * ev.sessions.length };
+  return { unit: 'drivers', going: rows.length, used: rows.length, max: ev.max || 0 };
+}
+
+// Описание ближайших гонок для ботов и ассистентов
+function publicEvents(lang) {
+  return events().filter(function (ev) { return isUpcoming(ev) && !ev.hidden; }).map(function (ev) {
+    var tx = (ev.text && (ev.text[lang] || ev.text.ru)) || {};
+    var o = {
+      id: ev.id, name: tx.name || ev.title, kind: ev.kind, start: ev.start, venue: ev.venue, map: ev.mapUrl || '',
+      description: (tx.desc || []).join('\n').replace(/<[^>]+>/g, ''),
+      rules: (tx.rules || []).map(function (r) { return r.join(': '); }),
+      format: ev.format || [], beginners: !!ev.beginners, registration: isOpen(ev) ? 'open' : (ev.status === 'open' ? 'closed' : 'soon'),
+      currency: 'EUR', price: ev.price || null, url: SITE_URL, required: ['name']
+    };
+    var rows = ev.sheetId ? readRows(sheetOf(ev)) : [];
+    var c = capacity(ev, rows);
+    o.going = c.going;
+    o.left = c.max ? Math.max(0, c.max - c.used) : null;
+    o.left_unit = c.unit;
+    if (ev.modes) {
+      o.required.push('mode');
+      o.modes = Object.keys(ev.modes).map(function (k) {
+        var m = (tx.modes && tx.modes[k]) || {};
+        return { id: k, name: m.t || MODE_LABEL[k] || k, description: m.d || '', price_per_driver: ev.modes[k].price, drivers: ev.modes[k].people || 1,
+          required: k === 'team' ? ['mate'] : [] };
+      });
+      // нечётный пилот жеребьёвки ждёт пару: место для ещё одного есть, даже если команды кончились
+      o.draft_waiting = countMode(rows, 'draft') % 2 === 1;
+    }
+    if (ev.kind === 'rental') {
+      o.required.push('session', 'height', 'weight');
+      o.sessions = ev.sessions.map(function (s) {
+        return { id: s, left: ev.windowCap ? Math.max(0, ev.windowCap - inSession(rows, s)) : null };
+      });
+      o.karts = Object.keys(ev.classes || {});
+    }
+    if (o.registration === 'open' && o.left === 0 && !o.draft_waiting) o.registration = 'full';
+    return o;
+  });
+}
+
+function inSession(rows, session) {
+  return rows.filter(function (r) { return r.session === session; }).length;
+}
+
+// ───────────────────────── Кто пишет ─────────────────────────
+
+function identify(p, trusted) {
+  var none = { verified: false, tgid: '', username: '' };
+  if (trusted) {
+    var id = String(p.telegram_id || '');
+    return /^\d{1,20}$/.test(id) ? { verified: true, tgid: id, username: normHandle(p.username) } : none;
+  }
+  return checkInitData(p.auth) || none;
+}
+
+// Подпись Telegram Mini App: core.telegram.org/bots/webapps → Validating data received via the Mini App
+function checkInitData(initData) {
+  var token = secret('BOT_TOKEN');
+  if (!initData || !token) return null;
+  try {
+    var f = {};
+    String(initData).split('&').forEach(function (kv) {
+      var i = kv.indexOf('=');
+      f[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' '));
+    });
+    var check = Object.keys(f).filter(function (k) { return k !== 'hash'; }).sort()
+      .map(function (k) { return k + '=' + f[k]; }).join('\n');
+    var key = Utilities.computeHmacSha256Signature(token, 'WebAppData');
+    var sig = Utilities.computeHmacSha256Signature(Utilities.newBlob(check).getBytes(), key);
+    var hex = sig.map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+    if (hex !== f.hash) return null;
+    var age = new Date().getTime() / 1000 - Number(f.auth_date);
+    if (!(age < AUTH_MAX_AGE_H * 3600)) return null;
+    var user = JSON.parse(f.user);
+    return { verified: true, tgid: String(user.id), username: normHandle(user.username) };
+  } catch (err) {
+    return null;
+  }
+}
+
+// Отпечаток ника: по нему сайт узнаёт уже известный ник, сам ник наружу не уходит.
+// Такая же функция есть в index.html — менять только вместе.
+function handleHash(h) {
+  h = normHandle(h);
+  if (!h) return '';
+  var x = 2166136261;
+  for (var i = 0; i < h.length; i++) {
+    x ^= h.charCodeAt(i);
+    x = (x + (x << 1) + (x << 4) + (x << 7) + (x << 8) + (x << 24)) >>> 0;
+  }
+  return x.toString(36);
+}
+
 // ───────────────────────── Список ─────────────────────────
 
 function listRegs(eventId) {
-  var ev = EVENTS[eventId];
-  if (!ev) return [];
-  return readRows(sheetOf(ev)).map(function (r) { return publicReg(ev, r); });
+  var ev = eventById(eventId);
+  if (!ev || !ev.sheetId) return [];
+  return publicRegs(ev, readRows(sheetOf(ev)));
 }
 
-// Что уходит на сайт: без Telegram ID и служебных полей
+function publicRegs(ev, rows) {
+  return rows.map(function (r) { return publicReg(ev, r); });
+}
+
+// Что уходит наружу: без Telegram ID, кода отмены и служебных полей. Скрытый ник — только отпечатком
 function publicReg(ev, r) {
-  var o = { name: r.name, handle: r.handle, hideHandle: !!r.hide, beginner: !!r.beginner, photoUrl: r.photo || '' };
+  var o = { name: r.name, handle: r.hide ? '' : r.handle, hideHandle: !!r.hide, beginner: !!r.beginner, photoUrl: r.photo || '' };
+  if (r.hide && r.handle) {
+    o.hid = handleHash(r.handle);
+    // у старых фото ник стоит в имени файла
+    if (decodeURIComponent(o.photoUrl).toLowerCase().indexOf('/' + normHandle(r.handle) + '.jpg') >= 0) o.photoUrl = '';
+  }
   if (ev.kind === 'endurance') {
     o.mode = r.mode;
     o.team = r.team;
     o.mate = r.mate;
-    o.mateHandle = r.mateHandle;
+    o.mateHid = handleHash(r.mateHandle);     // напарник сам согласия на публикацию ника не давал
   }
   if (ev.kind === 'rental') {
     o.session = r.session;
@@ -149,19 +312,18 @@ function publicReg(ev, r) {
 
 // ───────────────────────── Регистрация ─────────────────────────
 
-function register(p) {
-  var ev = EVENTS[p.event];
-  if (!ev || !ev.open) return { ok: false, reason: 'closed' };
+function register(p, who) {
+  var ev = eventById(p.event);
+  if (!ev || !isOpen(ev)) return { ok: false, reason: 'closed' };
 
   var name = clean(p.name, 60);
   var handle = cleanHandle(p.handle);
-  var tgid = clean(p.telegram_id, 20);
   if (!name) return { ok: false, reason: 'invalid' };
 
   var mode = '', mate = '', mateHandle = '', team = '';
   if (ev.kind === 'endurance') {
     mode = String(p.mode || '');
-    if (!MODE_LABEL[mode]) return { ok: false, reason: 'invalid' };
+    if (!MODE_LABEL[mode] || !ev.modes[mode]) return { ok: false, reason: 'invalid' };
     if (mode === 'team') {
       mate = clean(p.mate, 60);
       mateHandle = cleanHandle(p.mate_handle);
@@ -181,14 +343,16 @@ function register(p) {
     if (!(height >= 120 && height <= 230) || !(weight >= 30 && weight <= 200)) return { ok: false, reason: 'invalid' };
   }
 
-  var me = { name: name, handle: handle, tgid: tgid };
+  var me = { name: name, handle: handle, tgid: who.tgid };
   var partner = mode === 'team' ? { name: mate, handle: mateHandle, tgid: '' } : null;
   if (partner && samePerson(me, partner)) return { ok: false, reason: 'invalid' };
 
+  var row, fresh;
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return { ok: false, reason: 'busy' };
   try {
     var sh = sheetOf(ev);
+    ensureColumns(sh);
     var rows = readRows(sh);
 
     // Дубли: и сам пилот, и его напарник не должны уже стоять в таблице (ни пилотом, ни напарником)
@@ -202,28 +366,26 @@ function register(p) {
     }
 
     // Места
-    if (ev.kind === 'rental' && ev.windowCap) {
-      var taken = 0;
-      for (var q = 0; q < rows.length; q++) if (rows[q].session === session) taken++;
-      if (taken >= ev.windowCap) return { ok: false, reason: 'full' };
-    }
-    if (ev.kind === 'sprint' && ev.maxDrivers && rows.length >= ev.maxDrivers) return { ok: false, reason: 'full' };
+    if (ev.kind === 'rental' && ev.windowCap && inSession(rows, session) >= ev.windowCap) return { ok: false, reason: 'full' };
+    if (ev.kind === 'sprint' && ev.max && rows.length >= ev.max) return { ok: false, reason: 'full' };
     if (ev.kind === 'endurance' && ev.maxTeams) {
       // нечётный пилот жеребьёвки встаёт в пару к уже записанному — новая команда не нужна
       var need = mode === 'draft' ? (countMode(rows, 'draft') % 2 === 0 ? 1 : 0) : 1;
       if (teamsUsed(rows) + need > ev.maxTeams) return { ok: false, reason: 'full' };
     }
 
-    var row = {
-      ts: new Date(), name: name, handle: handle, tgid: tgid,
-      beginner: p.beginner === '1', hide: p.hide === '1', paid: false
+    row = {
+      ts: new Date(), name: name, handle: handle, tgid: who.tgid,
+      beginner: toBool(p.beginner), hide: toBool(p.hide), paid: false, verified: who.verified,
+      code: 'r' + Utilities.getUuid().split('-').join('').slice(0, 19)   // буква впереди, чтобы таблица не приняла код за число
     };
+    var due = priceOf(ev, mode);
+    if (due) row.due = due;
     if (ev.kind === 'endurance') {
       row.mode = MODE_LABEL[mode];
       row.mate = mate;
       row.mateHandle = mateHandle;
       row.team = team;
-      row.due = mode === 'team' ? ev.price.team * 2 : ev.price[mode];
     }
     if (ev.kind === 'rental') {
       row.session = session;
@@ -231,19 +393,77 @@ function register(p) {
       row.exp = exp;
       row.height = height;
       row.weight = weight;
-      if (ev.price) row.due = ev.price;
     }
     writeRow(sh, row);
     SpreadsheetApp.flush();
-    row._session = session;
-    row._kartCode = kart;
-
-    var fresh = readRows(sh);
-    notifyTelegram(ev, row, mode, tgid, fresh);
-    return { ok: true, regs: fresh.map(function (r) { return publicReg(ev, r); }) };
+    fresh = readRows(sh);
   } finally {
     lock.releaseLock();
   }
+  row._session = session;
+  row._kartCode = kart;
+  notifyTelegram(ev, row, mode, who, fresh);
+  return { ok: true, code: row.code, payment: payment(due), regs: publicRegs(ev, fresh) };
+}
+
+function payment(due) {
+  return due ? { amount: due, currency: 'EUR', revolut: PAY.revolut, iban: PAY.iban, name: PAY.ibanName } : null;
+}
+
+// ───────────────────────── Отмена и «мои записи» ─────────────────────────
+
+// Своя запись: совпал проверенный Telegram ID или код отмены
+function isMine(r, code, who) {
+  return (code.length === 20 && r.code === code) || (who.verified && r.tgid === who.tgid);
+}
+
+function cancel(p, who) {
+  var ev = eventById(p.event);
+  if (!ev || !ev.sheetId || !isUpcoming(ev)) return { ok: false, reason: 'closed' };
+  var code = String(p.code || '');
+  var session = String(p.session || '');
+  var target = null, fresh;
+
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { ok: false, reason: 'busy' };
+  try {
+    var sh = sheetOf(ev);
+    ensureColumns(sh);
+    var mine = readRows(sh).filter(function (r) { return isMine(r, code, who) && (!session || r.session === session); });
+    if (!mine.length) return { ok: false, reason: 'not_found' };
+    if (mine.length > 1) return { ok: false, reason: 'invalid' };   // несколько окон проката — нужно указать session
+    target = mine[0];
+    setCell(sh, target._row, 'status', CANCELLED);
+    SpreadsheetApp.flush();
+    fresh = readRows(sh);
+  } finally {
+    lock.releaseLock();
+  }
+
+  try {
+    if (secret('BOT_TOKEN')) {
+      if (target.tgid) sendTelegram(target.tgid, 'Запись отменена: ' + ev.title + '.' + (target.paid ? ' Оплата отмечена, организатор напишет про возврат.' : ''));
+      sendTelegram(CORE_CHAT, '❌ Отмена · ' + ev.title + '\n' + target.name + (target.mate ? ' + ' + target.mate : '') +
+        (target.paid ? '\n💶 Оплачено — нужен возврат' : '') + '\n' + totalText(ev, fresh));
+    }
+  } catch (err) {
+    console.error(err);
+  }
+  return { ok: true, refund: !!target.paid, regs: publicRegs(ev, fresh) };
+}
+
+function myEntries(p, who) {
+  var code = String(p.code || '');
+  if (!who.verified && code.length !== 20) return { ok: false, reason: 'unauthorized' };
+  var out = [];
+  events().filter(function (ev) { return isUpcoming(ev) && ev.sheetId; }).forEach(function (ev) {
+    readRows(sheetOf(ev)).forEach(function (r) {
+      if (!isMine(r, code, who)) return;
+      out.push({ event: ev.id, title: ev.title, start: ev.start, venue: ev.venue, name: r.name, mode: r.mode, mate: r.mate,
+        session: r.session, paid: r.paid, payment: r.paid ? null : payment(priceOf(ev, r.mode)) });
+    });
+  });
+  return { ok: true, entries: out };
 }
 
 function peopleOf(r) {
@@ -276,55 +496,54 @@ function pilotsUsed(rows) {
 // ───────────────────────── Telegram ─────────────────────────
 
 // Участнику — подтверждение с оплатой (если открыл форму из Telegram и писал боту), в оргчат — кто записался
-function notifyTelegram(ev, row, mode, tgid, rows) {
+function notifyTelegram(ev, row, mode, who, rows) {
   if (!secret('BOT_TOKEN')) return;
   try {
-    var amount, payLine;
-    if (ev.kind === 'endurance') {
-      amount = row.due;
-      payLine = mode === 'team' ? ' (2 × €' + ev.price.team + ' — за себя и напарника)' : '';
-    } else {
-      amount = ev.price;
-      payLine = '';
-    }
+    var tgid = who.tgid;
+    var amount = row.due;
+    var dmWhen = 'Ждём тебя ' + whenText(ev) + '.';
+    var proof = !who.verified ? '\n⚠️ Без проверки Telegram'
+      : (row.handle && normHandle(row.handle) !== who.username ? '\n⚠️ Записал ' + (who.username ? '@' + who.username : 'Telegram ID ' + tgid) : '');
     if (ev.kind === 'rental') {
       var kl = row._kartCode ? ev.classes[row._kartCode].label : 'класс выберешь на месте';
       if (tgid) {
-        var rl = ['🏁 ' + row.name + ', ты записан!', '', ev.dmWhen, 'Окно ' + row._session + ' · ' + kl + '.', 'Рост ' + row.height + ' см, вес ' + row.weight + ' кг — подгоним карт под тебя.'];
+        var rl = ['🏁 ' + row.name + ', ты записан!', '', dmWhen, 'Окно ' + row._session + ' · ' + kl + '.', 'Рост ' + row.height + ' см, вес ' + row.weight + ' кг — подгоним карт под тебя.'];
         if (ev.price) rl.push('', '💶 Оплата €' + ev.price + ':', 'Revolut: ' + PAY.revolut, 'IBAN: ' + PAY.iban + ' (' + PAY.ibanName + ')', 'В назначении укажи своё имя.');
         else rl.push('', '💶 Цену и оплату пришлём отдельно.');
-        rl.push('', ev.dmFormat + ' До встречи на трассе! 🛞');
+        rl.push('', formatText(ev) + ' До встречи на трассе! 🛞');
         sendTelegram(tgid, rl.join('\n'));
       }
       var inS = 0;
       for (var n = 0; n < rows.length; n++) if (rows[n].session === row._session) inS++;
       sendTelegram(CORE_CHAT, '✅ Новая регистрация · ' + ev.title + '\n' + row.name + (row.handle ? ' (' + row.handle + ')' : '') +
         '\nОкно ' + row._session + ' · ' + kl + ' · ' + row.height + ' см / ' + row.weight + ' кг' +
-        '\nВ окне: ' + inS + (ev.windowCap ? ' / ' + ev.windowCap : '') + (row.exp ? '\nОпыт: ' + row.exp : ''));
+        '\nВ окне: ' + inS + (ev.windowCap ? ' / ' + ev.windowCap : '') + (row.exp ? '\nОпыт: ' + row.exp : '') + proof);
       return;
     }
     if (tgid) {
-      var lines = ['🏁 ' + row.name + ', ты в гонке!', '', ev.dmWhen];
+      var lines = ['🏁 ' + row.name + ', ты в гонке!', '', dmWhen];
       if (ev.kind === 'endurance') lines.push('Формат участия: ' + row.mode + (mode === 'team' ? ' с ' + row.mate + (row.team ? ' («' + row.team + '»)' : '') : ''));
       if (amount && mode === 'team') {
-        lines.push('', '💶 Оплата: €' + ev.price.team + ' с участника — каждый платит за себя, или €' + amount + ' сразу за двоих:',
+        lines.push('', '💶 Оплата: €' + ev.modes.team.price + ' с участника — каждый платит за себя, или €' + amount + ' сразу за двоих:',
           'Revolut: ' + PAY.revolut, 'IBAN: ' + PAY.iban + ' (' + PAY.ibanName + ')',
           'В назначении укажи своё имя, а если платишь за двоих — оба имени.');
       } else if (amount) {
-        lines.push('', '💶 Оплата €' + amount + payLine + ':', 'Revolut: ' + PAY.revolut, 'IBAN: ' + PAY.iban + ' (' + PAY.ibanName + ')', 'В назначении укажи своё имя.');
+        lines.push('', '💶 Оплата €' + amount + ':', 'Revolut: ' + PAY.revolut, 'IBAN: ' + PAY.iban + ' (' + PAY.ibanName + ')', 'В назначении укажи своё имя.');
       }
-      lines.push('', ev.dmFormat + ' До встречи на трассе! 🛞');
+      lines.push('', formatText(ev) + ' До встречи на трассе! 🛞');
       sendTelegram(tgid, lines.join('\n'));
     }
-    var who = row.name + (row.handle ? ' (' + row.handle + ')' : '');
-    if (ev.kind === 'endurance') who += ' · ' + row.mode + (mode === 'team' ? ' + ' + row.mate + (row.team ? ' «' + row.team + '»' : '') : '');
-    var total = ev.kind === 'endurance'
-      ? 'Команд: ' + teamsUsed(rows) + ' / ' + ev.maxTeams + ' · пилотов: ' + pilotsUsed(rows)
-      : 'Всего: ' + rows.length + (ev.maxDrivers ? ' / ' + ev.maxDrivers : '');
-    sendTelegram(CORE_CHAT, '✅ Новая регистрация · ' + ev.title + '\n' + who + '\n' + total);
+    var line = row.name + (row.handle ? ' (' + row.handle + ')' : '');
+    if (ev.kind === 'endurance') line += ' · ' + row.mode + (mode === 'team' ? ' + ' + row.mate + (row.team ? ' «' + row.team + '»' : '') : '');
+    sendTelegram(CORE_CHAT, '✅ Новая регистрация · ' + ev.title + '\n' + line + '\n' + totalText(ev, rows) + proof);
   } catch (err) {
     console.error(err);
   }
+}
+
+function totalText(ev, rows) {
+  if (ev.kind === 'endurance') return 'Едут: ' + pilotsUsed(rows) + ' · команд: ' + teamsUsed(rows) + (ev.maxTeams ? ' / ' + ev.maxTeams : '');
+  return 'Едут: ' + rows.length + (ev.kind === 'sprint' && ev.max ? ' / ' + ev.max : '');
 }
 
 function sendTelegram(chatId, text) {
@@ -347,29 +566,25 @@ function testTelegram() {
 
 // ───────────────────────── Фото → GitHub ─────────────────────────
 
-function savePhoto(d) {
-  var ev = EVENTS[d.event];
-  if (!ev) return { ok: false, reason: 'closed' };
+function savePhoto(d, who) {
+  var ev = eventById(d.event);
+  if (!ev || !ev.sheetId) return { ok: false, reason: 'closed' };
   var m = String(d.photoBase64 || '').match(new RegExp('^data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$'));
   if (!m || m[2].length > 3000000) return { ok: false, reason: 'invalid' };
 
-  // Только к свежей регистрации этого человека, у которой ещё нет фото
-  var who = { name: clean(d.name, 60), handle: cleanHandle(d.handle), tgid: clean(d.telegram_id, 20) };
+  // Только к своей свежей регистрации, у которой ещё нет фото
   var sh = sheetOf(ev);
-  var rows = readRows(sh);
-  var target = null;
   var now = new Date().getTime();
-  for (var i = rows.length - 1; i >= 0; i--) {
-    var r = rows[i];
-    var fresh = r.ts instanceof Date && now - r.ts.getTime() < PHOTO_WINDOW_MIN * 60000;
-    if (fresh && !r.photo && samePerson(who, { name: r.name, handle: r.handle, tgid: r.tgid })) { target = r; break; }
-  }
-  if (!target) return { ok: false, reason: 'no_registration' };
+  var mine = readRows(sh).filter(function (r) {
+    return isMine(r, String(d.code || ''), who) && !r.photo && r.ts instanceof Date && now - r.ts.getTime() < PHOTO_WINDOW_MIN * 60000;
+  });
+  var target = mine[mine.length - 1];
+  if (!target) return { ok: false, reason: 'not_found' };
 
   var token = secret('GH_TOKEN');
   if (!token) return { ok: false, reason: 'no_token' };
 
-  var key = photoKey(target.handle, target.name);
+  var key = photoKey(target.hide ? '' : target.handle, target.name);
   var path = GITHUB.dir + '/' + encodeURIComponent(key + '.jpg');
   var url = 'https://api.github.com/repos/' + GITHUB.repo + '/contents/' + path;
   var headers = {
@@ -379,6 +594,9 @@ function savePhoto(d) {
   };
   var cur = UrlFetchApp.fetch(url + '?ref=' + GITHUB.branch, { method: 'get', headers: headers, muteHttpExceptions: true });
   var body = { message: 'Photo: ' + key + ' (' + ev.title + ')', content: m[2], branch: GITHUB.branch };
+  // Чужое фото не затираем: заменить старое можно, только если ник подтверждён Telegram
+  var owner = who.verified && target.handle && normHandle(target.handle) === who.username;
+  if (cur.getResponseCode() === 200 && !owner) return { ok: false, reason: 'photo_exists' };
   if (cur.getResponseCode() === 200) body.sha = JSON.parse(cur.getContentText()).sha;
   var put = UrlFetchApp.fetch(url, {
     method: 'put', contentType: 'application/json', headers: headers,
@@ -419,6 +637,18 @@ function headerMap(sh) {
   return map;
 }
 
+// Дописать недостающие служебные столбцы справа
+function ensureColumns(sh) {
+  var map = headerMap(sh);
+  NEW_COLS.forEach(function (k) {
+    if (map[k]) return;
+    var c = sh.getLastColumn() + 1;
+    if (c > sh.getMaxColumns()) sh.insertColumnAfter(sh.getMaxColumns());
+    sh.getRange(1, c).setValue(COL[k]);
+  });
+}
+
+// Действующие записи (отменённые остаются в таблице, но нигде не считаются)
 function readRows(sh) {
   var map = headerMap(sh);
   if (!map.name) throw new Error('Нет столбца «' + COL.name + '» в ' + sh.getName());
@@ -430,7 +660,7 @@ function readRows(sh) {
     var v = values[i];
     var get = function (k) { return map[k] ? v[map[k] - 1] : ''; };
     var name = String(get('name') || '').trim();
-    if (!name) continue;
+    if (!name || String(get('status')).trim() === CANCELLED) continue;
     rows.push({
       _row: i + 2,
       ts: get('ts'),
@@ -445,7 +675,9 @@ function readRows(sh) {
       mateHandle: String(get('mateHandle') || '').trim(),
       team: String(get('team') || '').trim(),
       session: String(get('session') || '').trim(),
-      kart: kartCode(get('kart'))
+      kart: kartCode(get('kart')),
+      paid: toBool(get('paid')),
+      code: String(get('code') || '').trim()
     });
   }
   return rows;
@@ -482,15 +714,27 @@ function lastFilledRow(sh, nameCol) {
 
 // ───────────────────────── Оформление (запустить один раз) ─────────────────────────
 
+// Проверка из редактора после правки events.js
+function checkEvents() {
+  fetchEvents().forEach(function (ev) {
+    console.log(ev.id + ' · ' + whenText(ev) + ' · ' + (isOpen(ev) ? 'запись открыта' : 'запись закрыта') + ' · ' + formatText(ev));
+  });
+  console.log('BOT_TOKEN: ' + (secret('BOT_TOKEN') ? 'есть' : 'НЕТ') + ' · GH_TOKEN: ' + (secret('GH_TOKEN') ? 'есть' : 'НЕТ') +
+    ' · API_KEY (для бота): ' + (secret('API_KEY') ? 'есть' : 'пока нет'));
+}
+
 function setup() {
-  Object.keys(EVENTS).forEach(function (id) {
-    var sh = sheetOf(EVENTS[id]);
-    sh.setName(EVENTS[id].title);
+  _events = fetchEvents();
+  _events.forEach(function (ev) {
+    if (!ev.sheetId) return;
+    var sh = sheetOf(ev);
+    sh.setName(ev.title);
+    ensureColumns(sh);
     var width = sh.getLastColumn();
     sh.setFrozenRows(1);
     sh.getRange(1, 1, 1, width).setFontWeight('bold').setBackground('#1a1a1a').setFontColor('#ffffff');
     var map = headerMap(sh);
-    var widths = { session: 110, kart: 120, exp: 160, height: 80, weight: 80, ts: 140, mode: 110, name: 180, handle: 140, mate: 170, mateHandle: 150, team: 150, tgid: 110, beginner: 80, hide: 90, due: 90, photo: 120, paid: 90, note: 220 };
+    var widths = { session: 110, kart: 120, exp: 160, height: 80, weight: 80, ts: 140, mode: 110, name: 180, handle: 140, mate: 170, mateHandle: 150, team: 150, tgid: 110, beginner: 80, hide: 90, due: 90, photo: 120, paid: 90, note: 220, status: 100, code: 180, verified: 90 };
     for (var k in widths) if (map[k]) sh.setColumnWidth(map[k], widths[k]);
     if (map.ts) sh.getRange(2, map.ts, sh.getMaxRows() - 1, 1).setNumberFormat('dd.MM HH:mm');
     var last = lastFilledRow(sh, map.name);
@@ -520,17 +764,12 @@ function normName(n) { return String(n || '').toLowerCase().split(' ').filter(fu
 
 function toBool(v) { return v === true || v === 'TRUE' || v === 'true' || v === 1 || v === '1'; }
 
-// «Сессия» может прийти из таблицы как Date (Sheets сам превращает 12:00 во время) — нормализуем в HH:mm
-function cellTime(v) {
-  if (v instanceof Date) return ('0' + v.getHours()).slice(-2) + ':' + ('0' + v.getMinutes()).slice(-2);
-  return String(v || '').trim();
-}
-
 // «Карт» в таблице хранится подписью (Rotax Max) — обратно в код (max)
 function kartCode(label) {
   var s = String(label || '').trim().toLowerCase();
-  for (var id in EVENTS) {
-    var cl = EVENTS[id].classes;
+  var list = events();
+  for (var i = 0; i < list.length; i++) {
+    var cl = list[i].classes;
     if (!cl) continue;
     for (var k in cl) if (cl[k].label.toLowerCase() === s || k === s) return k;
   }
