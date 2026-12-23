@@ -469,8 +469,8 @@
 
   /* Итоги сезона 2026 */
   .home-s26 { background: #141210; }
-  .s26-card { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; min-height: 400px; max-width: 1080px; margin: 0 auto; padding: 24px 20px; overflow: hidden; color: #fbfcfa; text-decoration: none; }
-  .s26-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
+  .s26-card { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; min-height: 480px; max-width: 1080px; margin: 0 auto; padding: 24px 20px; overflow: hidden; color: #fbfcfa; text-decoration: none; }
+  .s26-card video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; }
   .s26-card::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(#14121033, #14121033 25%, #141210f2 80%); }
   .s26-card::after { content: ''; position: absolute; z-index: 1; left: -10px; right: -10px; top: 0; height: 10px; background: repeating-linear-gradient(110deg, #d93025 0 34px, #fbfcfa 34px 68px); }
   .s26-card > span { position: relative; z-index: 2; }
@@ -662,7 +662,7 @@
 
     <section class="home-s26" id="home-s26">
       <a class="s26-card" href="2026/" onclick="trk('season26','home')">
-        <img src="photos/home/palmela-group.jpg" alt="" loading="lazy">
+        <video id="s26-v" src="2026/video/cover.mp4" poster="2026/video/cover.jpg" muted loop playsinline preload="none"></video>
         <span class="s26-t" id="s26-t"></span><span class="s26-p" id="s26-p"></span><span class="h-btn s26-b" id="s26-b"></span>
       </a>
     </section>
@@ -6689,6 +6689,11 @@ function renderHome() {
     pt: ['Época 2026', '7 eventos, 77 pilotos e a chegada mais renhida: 0,016 segundos. Encontra-te.', 'Ver o resumo (em russo)'],
     en: ['Season 2026', '7 events, 77 drivers and the closest finish at 0.016 seconds. Find yourself.', 'See the recap (in Russian)'] }[_lang] || [];
   set('s26-t', s26[0]); set('s26-p', s26[1]); set('s26-b', s26[2]);
+  const sv = document.getElementById('s26-v');
+  if (sv && !sv.dataset.on && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    sv.dataset.on = 1; sv.muted = true;
+    new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? sv.play().catch(() => {}) : sv.pause()), { threshold: 0.3 }).observe(sv);
+  }
   set('home-next-h', ht('nextH'));
   const nb = document.getElementById('home-next-body'), rw = document.getElementById('race-wrap');
   const hasEv = visibleEvents().length > 0;
