@@ -80,6 +80,7 @@ function handle(p, trusted) {
     if (p.action === 'cancel') return cancel(p, identify(p, trusted));
     if (p.action === 'my') return myEntries(p, identify(p, trusted));
     if (p.action === 'photo') return savePhoto(p, identify(p, trusted));
+    if (p.action === 's26') return s26Hit(p);                       // счётчик итогов сезона — файл Bot.gs
     if (p.action === 'events') return { ok: true, events: publicEvents(p.lang) };
     if (p.action) return { ok: false, reason: 'invalid' };
     return { regs: listRegs(p.event) };

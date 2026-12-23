@@ -6685,10 +6685,11 @@ function renderHome() {
   set('home-intro-txt', ht('intro'));
   set('home-cta', `${TG_ICON}<span>${ht('cta')}</span>`);
   set('home-count', `<b>${STANDINGS.length}</b>${ht('count')(STANDINGS.length)}`);
-  const s26 = { ru: ['Сезон 2026', '7 событий, 77 пилотов и самый плотный финиш в 0,016 секунды. Найди себя.', 'Смотреть итоги'],
-    pt: ['Época 2026', '7 eventos, 77 pilotos e a chegada mais renhida: 0,016 segundos. Encontra-te.', 'Ver o resumo (em russo)'],
-    en: ['Season 2026', '7 events, 77 drivers and the closest finish at 0.016 seconds. Find yourself.', 'See the recap (in Russian)'] }[_lang] || [];
+  const s26 = { ru: ['Сезон 2026', '7 событий, 77 пилотов и самый плотный финиш в 0,016 секунды.', 'Смотреть итоги'],
+    pt: ['Época 2026', '7 eventos, 77 pilotos e a chegada mais renhida: 0,016 segundos.', 'Ver o resumo'],
+    en: ['Season 2026', '7 events, 77 drivers and the closest finish at 0.016 seconds.', 'See the recap'] }[_lang] || [];
   set('s26-t', s26[0]); set('s26-p', s26[1]); set('s26-b', s26[2]);
+  const sc = document.querySelector('.s26-card'); if (sc) sc.href = '2026/?from=home&lang=' + _lang;
   const sv = document.getElementById('s26-v');
   if (sv && !sv.dataset.on && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     sv.dataset.on = 1; sv.muted = true;
