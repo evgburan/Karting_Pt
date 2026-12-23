@@ -6686,9 +6686,9 @@ function renderHome() {
   set('home-intro-txt', ht('intro'));
   set('home-cta', `${TG_ICON}<span>${ht('cta')}</span>`);
   set('home-count', `<b>${STANDINGS.length}</b>${ht('count')(STANDINGS.length)}`);
-  const s26 = { ru: ['Вот это мы накатали!', '7 раз собрались, 77 пилотов, а один финиш решили 27 сантиметров. Давай вспомним, как это было!', 'Поехали!', 'Сезон 2026'],
-    pt: ['Que época, malta!', 'Juntámo-nos 7 vezes, fomos 77 pilotos e uma chegada decidiu-se por 27 centímetros. Lembras-te?', 'Vamos lá!', 'Época 2026'],
-    en: ['What a season that was!', 'We got together 7 times, 77 drivers in all, and one finish came down to 27 centimetres. Remember?', 'Take me back', 'Season 2026'] }[_lang] || [];
+  const s26 = { ru: ['Вот это мы накатали!', '7 раз собрались, 77 пилотов.', 'Поехали!', 'Сезон 2026'],
+    pt: ['Que época, malta!', '7 encontros, 77 pilotos.', 'Vamos lá!', 'Época 2026'],
+    en: ['What a season that was!', '7 meet-ups, 77 drivers.', 'Take me back', 'Season 2026'] }[_lang] || [];
   set('s26-k', s26[3]); set('s26-t', s26[0]); set('s26-p', s26[1]); set('s26-b', s26[2]);
   const sc = document.querySelector('.s26-card'); if (sc) sc.href = '2026/?from=home&lang=' + _lang;
   const sv = document.getElementById('s26-v');
