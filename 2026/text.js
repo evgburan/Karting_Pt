@@ -33,8 +33,18 @@ const T = {
     dayJ: { 'kiro': 'Кто был, тот помнит. Кто не был, тот уже не догонит.', 'campera-apr': 'Очередь за кофе, говорят, была длиннее трассы.', 'kip-may': 'Искать свой карт приходилось по номеру, а себя в протоколе с лупой.', 'almeirim-jun': 'Июнь, солнце и комбинезон. Сауна в подарок.', 'batalha-sep': 'Столько стартов за день, что под конец путались в финалах.', 'campera-oct': 'Зато пробок на трассе не было.', 'endurance-nov': 'Пятьдесят минут подряд. Кто-то до сих пор разгибает пальцы.' },
     met: n => `${pl(n, 'пилот', 'пилота', 'пилотов')} на тех же гонках`, metJ: 'Половину узнаёшь только по шлему.', laps: 'кругов за один день', lapsP: (n, s) => `Баталия, ${n} ${pl(n, 'старт', 'старта', 'стартов')}. Руки вспомнили об этом утром.`, 
     starts: (n, b) => `${n} ${pl(n, 'старт', 'старта', 'стартов')}${b ? ' вместе со спринтами' : ''}.`, pathJ: n => n >= 6 ? 'Дома уже не спрашивают, куда ты.' : n >= 4 ? 'Это уже не хобби, это расписание.' : 'Дальше только чаще.',
-    plansH: 'Планы на 2027', shuffle: 'Перемешать', plansS: 'Не твоё? Перемешай.', plansT: ['Планы', 'на 2027'], done: 'Пережить сезон 2026',
-    mine: { title: () => 'Защитить титул. Без паники', gap: p => `Найти эти ${p.s.toFixed(3).replace('.', ',')} с до ${p.o}`, win: () => 'Выиграть ещё раз, чтобы не думали, что случайно', pod: () => 'Подняться хотя бы на одну ступеньку', ahead: p => `Оторваться от ${p.o} больше чем на длину карта`, pair: p => `Снова поехать с ${p.o}, но рулить больше половины`, solo: () => 'Снова 50 минут без замены. Зачем, не знаю', more: () => 'Приехать чаще, чем в 2026', back: () => 'Вернуться и привезти друга' },
+    plansH: 'Планы на 2027', plansT: ['Планы', 'на 2027'], done: 'Пережить сезон 2026',
+    mine: {
+      title: () => 'Защитить титул. Без паники', gap: f => `Найти эти ${f.s.toFixed(3).replace('.', ',')} с до ${f.o}`, ahead: f => `Оторваться от ${f.o} больше чем на длину карта`,
+      win: n => n > 1 ? `Найти место для кубка номер ${n + 1}` : 'Выиграть ещё раз, чтобы не думали, что случайно', pod: () => 'Подняться хотя бы на одну ступеньку',
+      all: () => 'Пропустить одну гонку и проверить, начнут ли без меня', miss: e => `Собрать 7 из 7. Не хватило одной: ${e}`,
+      team: n => `Заказать команде «${n}» одинаковые футболки`, up: () => 'Уставать пораньше: после этого почему-то едется быстрее', solo: () => 'Снова 50 минут без замены. Зачем, не знаю',
+      rise: n => `Стартовать повыше, чтобы не обгонять ${n} человек`, pole: () => 'Быть быстрее всех не только в квалификации', over: o => `Обойти в зачёте ${o}`,
+      heat: () => 'Напоминать о победе в спринте только по праздникам', laps: n => `Накачать руки. ${n} ${pl(n, 'круг', 'круга', 'кругов')} за день были намёком`, mate: o => `Скинуться на бензин с ${o}`,
+      fl: () => 'Вспоминать про свой лучший круг не чаще раза в день', pair: o => `Снова поехать с ${o}, но рулить больше половины`, often: n => `Объяснить дома, почему ${n} гонок за год это мало`,
+      fight: [o => `Выяснить с ${o}, кто быстрее`, o => `Объехать ${o}. Можно не на парковке`, o => `Закрыть вопрос с ${o}. На трассе`], more: () => 'Приехать чаще, чем в 2026'
+    },
+    back: { 'kiro': ['Рассказывать новичкам, что сезон начинался с KIRO'], 'campera-apr': ['Запомнить хоть кого-то из 34 соперников на Кампере', 'Снова на Камперу. И не заехать в аутлет', 'Вернуться на Камперу и привезти друга'], 'kip-may': ['Найти свой карт в Палмеле с первого раза', 'Вернуться в Палмелу и привезти друга', 'Найти себя в протоколе Палмелы без лупы'], 'almeirim-jun': ['Вернуться в Алмейрин, но не в июньскую жару'], 'batalha-sep': ['Вернуться в Баталию и не запутаться в финалах'], 'campera-oct': ['Снова на Камперу. И не заехать в аутлет'], 'endurance-nov': ['Отпустить руль после эндуранса. Уже можно', 'Перестать считать эндуранс в минутах до замены'] },
     jokes: ['Тормозить позже. Но не настолько', 'Винить карт не чаще раза за гонку', 'Купить свой шлем и забыть запах прокатного', 'Сказать «ещё один заезд» и правда остановиться', 'Объяснить дома, зачем второй комбинезон', 'Не рассказывать про лучший круг за ужином', 'Выспаться перед гонкой. Хоть раз', 'Приехать до брифинга, а не во время', 'Обогнать кого-нибудь не на парковке', 'Похудеть на две десятых', 'Перестать тормозить там, где не надо', 'Смотреть в поворот, а не на соперника', 'Не говорить «я просто покататься»', 'Выучить, где апекс, и иногда туда попадать', 'Не спорить с хронометражем', 'Накачать предплечья хотя бы до 20 минут'],
     share: 'Поделиться', hold: 'Задержи палец на картинке и сохрани', copy: 'Скопировать ссылку', copied: 'Ссылка скопирована',
     nextH: 'Увидимся в 2027', nextP: 'Хочешь свои итоги? Бот пришлёт их в Telegram, а потом напишет, когда откроется запись на гонку.', nextTg: 'Увидимся на старте.', seeAll: 'Смотреть весь сезон'
@@ -71,8 +81,18 @@ const T = {
     dayJ: { 'kiro': 'Those who were there remember. Everyone else has to take our word.', 'campera-apr': 'The coffee queue was reportedly longer than the track.', 'kip-may': 'You found your kart by number and yourself in the results with a magnifying glass.', 'almeirim-jun': 'June, sun and a race suit. Sauna included.', 'batalha-sep': 'So many starts that people lost track of the finals.', 'campera-oct': 'At least there was no traffic.', 'endurance-nov': 'Fifty minutes straight. Some fingers are still curled.' },
     met: () => 'drivers at the same races', metJ: 'Half of them are only recognisable by helmet.', laps: 'laps in one day', lapsP: n => `Batalha, ${n} starts. The arms remembered it next morning.`,
     starts: (n, b) => `${n} ${n === 1 ? 'start' : 'starts'}${b ? ', sprints included' : ''}.`, pathJ: n => n >= 6 ? 'Nobody at home asks where you are going any more.' : n >= 4 ? 'Not a hobby any more. A schedule.' : 'Only more from here.',
-    plansH: 'Plans for 2027', shuffle: 'Shuffle', plansS: 'Not you? Shuffle.', plansT: ['Plans', 'for 2027'], done: 'Survive the 2026 season',
-    mine: { title: () => 'Defend the title. Stay calm', gap: p => `Find those ${p.s.toFixed(3)} s to ${p.o}`, win: () => 'Win again, so nobody calls it luck', pod: () => 'Move up at least one step', ahead: p => `Beat ${p.o} by more than a kart length`, pair: p => `Race with ${p.o} again, but drive more than half`, solo: () => '50 minutes alone again. No idea why', more: () => 'Turn up more often than in 2026', back: () => 'Come back and bring a friend' },
+    plansH: 'Plans for 2027', plansT: ['Plans', 'for 2027'], done: 'Survive the 2026 season',
+    mine: {
+      title: () => 'Defend the title. Stay calm', gap: f => `Find those ${f.s.toFixed(3)} s to ${f.o}`, ahead: f => `Beat ${f.o} by more than a kart length`,
+      win: n => n > 1 ? `Make room for trophy number ${n + 1}` : 'Win again, so nobody calls it luck', pod: () => 'Move up at least one step',
+      all: () => 'Skip one race and see if they start without me', miss: e => `Do all 7 out of 7. The one that got away: ${e}`,
+      team: n => `Order matching T-shirts for team “${n}”`, up: () => 'Get tired sooner. Apparently that makes me quicker', solo: () => '50 minutes alone again. No idea why',
+      rise: n => `Start higher up, so I don’t have to pass ${n} people`, pole: () => 'Be the fastest outside qualifying too', over: o => `Get ahead of ${o} in the standings`,
+      heat: () => 'Mention my sprint win on public holidays only', laps: n => `Train my arms. ${n} laps in one day was a hint`, mate: o => `Split the fuel with ${o}`,
+      fl: () => 'Bring up my fastest lap once a day at most', pair: o => `Race with ${o} again, but drive more than half`, often: n => `Explain at home why ${n} races a year is not enough`,
+      fight: [o => `Find out who is quicker, me or ${o}`, o => `Pass ${o}. Preferably not in the car park`, o => `Settle it with ${o}. On track`], more: () => 'Turn up more often than in 2026'
+    },
+    back: { 'kiro': ['Tell newcomers it all started at KIRO'], 'campera-apr': ['Remember at least one of my 34 rivals at Campera', 'Campera again. And drive past the outlet', 'Come back to Campera and bring a friend'], 'kip-may': ['Find my kart at Palmela on the first try', 'Come back to Palmela and bring a friend', 'Find myself in the Palmela results without a magnifying glass'], 'almeirim-jun': ['Back to Almeirim, but not in the June heat'], 'batalha-sep': ['Back to Batalha, and keep track of the finals'], 'campera-oct': ['Campera again. And drive past the outlet'], 'endurance-nov': ['Let go of the steering wheel. The endurance is over', 'Stop counting the minutes to the driver change'] },
     jokes: ['Brake later. But not that late', 'Blame the kart once per race, maximum', 'Buy my own helmet and forget the rental smell', 'Say “one last run” and mean it', 'Explain at home why I need a second race suit', 'Not mention my best lap at dinner', 'Sleep before a race. Just once', 'Arrive before the briefing, not during it', 'Overtake someone outside the car park', 'Lose two tenths of body weight', 'Stop braking where nobody brakes', 'Look at the corner, not at the rival', 'Stop saying “I’m just here for fun”', 'Learn where the apex is and visit it sometimes', 'Stop arguing with the timing screen', 'Train my forearms for at least 20 minutes of racing'],
     share: 'Share', hold: 'Press and hold the picture to save it', copy: 'Copy link', copied: 'Link copied',
     nextH: 'See you in 2027', nextP: 'Want your own recap? The bot will send it on Telegram, then message you when race sign-up opens.', nextTg: 'See you on the grid.', seeAll: 'See the full season'
@@ -109,22 +129,54 @@ const T = {
     dayJ: { 'kiro': 'Quem lá esteve lembra-se. Os outros têm de acreditar em nós.', 'campera-apr': 'Dizem que a fila do café era maior do que a pista.', 'kip-may': 'O kart encontrava-se pelo número e o nome nos resultados com uma lupa.', 'almeirim-jun': 'Junho, sol e fato de competição. Sauna incluída.', 'batalha-sep': 'Tantas partidas que já ninguém sabia em que final ia.', 'campera-oct': 'Pelo menos não havia trânsito.', 'endurance-nov': 'Cinquenta minutos seguidos. Há dedos que ainda não esticaram.' },
     met: () => 'pilotos nas mesmas corridas', metJ: 'Metade só se reconhece pelo capacete.', laps: 'voltas num só dia', lapsP: n => `Batalha, ${n} partidas. Os braços lembraram-se na manhã seguinte.`,
     starts: (n, b) => `${n} ${n === 1 ? 'partida' : 'partidas'}${b ? ', sprints incluídos' : ''}.`, pathJ: n => n >= 6 ? 'Em casa já ninguém pergunta onde vais.' : n >= 4 ? 'Já não é um passatempo, é uma agenda.' : 'Daqui para a frente, só mais.',
-    plansH: 'Planos para 2027', shuffle: 'Baralhar', plansS: 'Não és tu? Baralha.', plansT: ['Planos', 'para 2027'], done: 'Sobreviver à época de 2026',
-    mine: { title: () => 'Defender o título. Sem pânico', gap: p => `Encontrar os ${p.s.toFixed(3).replace('.', ',')} s até ${p.o}`, win: () => 'Ganhar outra vez, para não dizerem que foi sorte', pod: () => 'Subir pelo menos um degrau', ahead: p => `Bater ${p.o} por mais do que um kart`, pair: p => `Correr outra vez com ${p.o}, mas guiar mais de metade`, solo: () => 'Outra vez 50 minutos sem troca. Não sei porquê', more: () => 'Aparecer mais vezes do que em 2026', back: () => 'Voltar e trazer um amigo' },
+    plansH: 'Planos para 2027', plansT: ['Planos', 'para 2027'], done: 'Sobreviver à época de 2026',
+    mine: {
+      title: () => 'Defender o título. Sem pânico', gap: f => `Encontrar os ${f.s.toFixed(3).replace('.', ',')} s até ${f.o}`, ahead: f => `Bater ${f.o} por mais do que um kart`,
+      win: n => n > 1 ? `Arranjar espaço para a taça número ${n + 1}` : 'Ganhar outra vez, para não dizerem que foi sorte', pod: () => 'Subir pelo menos um degrau',
+      all: () => 'Faltar a uma corrida e ver se começam sem mim', miss: e => `Fazer 7 em 7. Só faltou uma: ${e}`,
+      team: n => `Encomendar T-shirts iguais para a equipa «${n}»`, up: () => 'Cansar-me mais cedo. Pelos vistos, ando mais depressa', solo: () => 'Outra vez 50 minutos sem troca. Não sei porquê',
+      rise: n => `Partir mais à frente, para não ter de passar ${n} pessoas`, pole: () => 'Fazer o melhor tempo também fora da qualificação', over: o => `Passar ${o} na classificação`,
+      heat: () => 'Falar da vitória no sprint só nos feriados', laps: n => `Treinar os braços. ${n} voltas num dia foram um aviso`, mate: o => `Dividir a gasolina com ${o}`,
+      fl: () => 'Falar da minha melhor volta só uma vez por dia', pair: o => `Correr outra vez com ${o}, mas guiar mais de metade`, often: n => `Explicar em casa porque é que ${n} corridas por ano são poucas`,
+      fight: [o => `Descobrir quem anda mais, eu ou ${o}`, o => `Passar ${o}. De preferência, não no estacionamento`, o => `Ajustar contas com ${o}. Na pista`], more: () => 'Aparecer mais vezes do que em 2026'
+    },
+    back: { 'kiro': ['Contar aos novatos que tudo começou no KIRO'], 'campera-apr': ['Lembrar-me de pelo menos um dos 34 rivais da Campera', 'Voltar à Campera. E não parar no outlet', 'Voltar à Campera e trazer um amigo'], 'kip-may': ['Encontrar o meu kart em Palmela à primeira', 'Voltar a Palmela e trazer um amigo', 'Encontrar-me nos resultados de Palmela sem lupa'], 'almeirim-jun': ['Voltar a Almeirim, mas sem o calor de junho'], 'batalha-sep': ['Voltar à Batalha sem me perder nas finais'], 'campera-oct': ['Voltar à Campera. E não parar no outlet'], 'endurance-nov': ['Largar o volante. O endurance já acabou', 'Deixar de contar os minutos até à troca'] },
     jokes: ['Travar mais tarde. Mas não tanto', 'Culpar o kart só uma vez por corrida', 'Comprar capacete e esquecer o cheiro do alugado', 'Dizer «só mais uma» e parar mesmo', 'Explicar em casa para que serve o segundo fato', 'Não falar da melhor volta ao jantar', 'Dormir antes de uma corrida. Uma vez que seja', 'Chegar antes do briefing, não a meio', 'Ultrapassar alguém fora do parque de estacionamento', 'Emagrecer dois décimos', 'Deixar de travar onde ninguém trava', 'Olhar para a curva e não para o adversário', 'Deixar de dizer «venho só pela diversão»', 'Aprender onde é o ápex e passar por lá às vezes', 'Não discutir com a cronometragem', 'Treinar os antebraços para 20 minutos'],
     share: 'Partilhar', hold: 'Mantém o dedo na imagem para guardar', copy: 'Copiar link', copied: 'Link copiado',
     nextH: 'Vemo-nos em 2027', nextP: 'Queres o teu resumo? O bot envia-o no Telegram e depois avisa-te quando abrirem as inscrições.', nextTg: 'Vemo-nos na grelha.', seeAll: 'Ver toda a época'
   }
 };
 
-/* ── Картинка «Планы на 2027», 1080×1920. Номер варианта n даёт новый набор шуток и цвет ── */
-function planList(p, lang, n) {
-  const t = T[lang], a = t.jokes.map((_, i) => i); let x = [...p.id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 7);
-  for (let i = a.length - 1; i > 0; i--) { x = (x * 1103515245 + 12345) >>> 0; const j = (x >>> 16) % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
-  return [t.mine[p.plan.t](p.plan), ...[0, 1, 2].map(i => t.jokes[a[(n * 3 + i) % a.length]])];
+/* ── Картинка «Планы на 2027», 1080×1920. Набор у каждого свой и постоянный: до трёх пунктов из его сезона, остальное общие шутки ── */
+const seed = p => [...p.id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 7);
+function planList(p, lang) {
+  const t = T[lang], m = t.mine, x = seed(p), f = k => p.f.find(v => v.t === k), E = p.ev, out = [], met = new Set();
+  // имя соперника или напарника упоминаем один раз
+  const add = (s, who) => { if (out.length < 3 && s && !(who && met.has(who))) { out.push(s); if (who) met.add(who); } };
+  const g = f('gap'), w = f('win'), en = f('pair'), so = f('solo'), one = E.length === 1, q = p.plan;
+  if (p.r === 1) add(m.title());
+  else if (q.t === 'gap' || q.t === 'ahead') add(m[q.t]({ s: g.s, o: g.o }), g.o);
+  if (E.length === 7) add(m.all());
+  if (E.length === 6) add(m.miss(t.ev[S26.events.find(e => !E.includes(e.id)).id][2]));
+  if (en && en.team) { add(m.team(en.team)); met.add(en.o); }
+  if (so) add(so.up ? m.up() : m.solo());
+  if (en && !en.team) add(m.pair(en.o), en.o);
+  if (f('rise') && f('rise').n > 4) add(m.rise(f('rise').n));
+  if (w) add(m.win(w.n)); else if (f('pole')) add(m.pole()); else if (f('pod')) add(m.pod());
+  if (p.r > 1) add(m.over(S26.pilots[p.r - 2].n), S26.pilots[p.r - 2].n);
+  if (f('fight')) add(m.fight[x % 3](f('fight').o), f('fight').o);
+  if (one) add(t.back[E[0]][(x >>> 3) % t.back[E[0]].length]);
+  if (f('heat')) add(m.heat());
+  if (f('laps')) add(m.laps(f('laps').l));
+  if (f('mate')) add(m.mate(f('mate').o), f('mate').o);
+  if (f('fl')) add(m.fl());
+  if (E.length > 4) add(m.often(E.length)); else if (!one) add(m.more());
+  const a = t.jokes.map((_, i) => i).filter(i => !(i === 8 && f('fight') && x % 3 === 1) && !(i === 15 && f('laps'))); let r = x;   // без двух шуток про одно
+  for (let i = a.length - 1; i > 0; i--) { r = (r * 1103515245 + 12345) >>> 0; const j = (r >>> 16) % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return [...out, ...a.slice(0, 4 - out.length).map(i => t.jokes[i])];
 }
-async function drawPlans(p, lang, n) {
-  const t = T[lang], D = '"Sofia Sans Extra Condensed","Arial Narrow",sans-serif', G = '"Golos Text",system-ui,sans-serif', v = document.createElement('canvas'), c = v.getContext('2d');
+async function drawPlans(p, lang) {
+  const n = seed(p) % 3, t = T[lang], D = '"Sofia Sans Extra Condensed","Arial Narrow",sans-serif', G = '"Golos Text",system-ui,sans-serif', v = document.createElement('canvas'), c = v.getContext('2d');
   v.width = 1080; v.height = 1920; v.lang = lang; v.style.display = 'none'; document.body.append(v);
   try { await Promise.all(['900 200px "Sofia Sans Extra Condensed"', '600 50px "Golos Text"'].map(f => document.fonts.load(f, 'Aяã1'))); } catch (e) {}
   const [bg, fg, box] = [['#f2c018', '#141210', '#141210'], ['#d93025', '#fbfcfa', '#fbfcfa'], ['#141210', '#fbfcfa', '#f2c018']][n % 3];
@@ -133,7 +185,7 @@ async function drawPlans(p, lang, n) {
   c.fillStyle = fg; c.font = `600 44px ${G}`; c.fillText(p.n, 80, 250);
   let z = 330; do { c.font = `900 ${z}px ${D}`; z -= 6; } while (Math.max(...t.plansT.map(s => c.measureText(s).width)) > 920);
   c.fillText(t.plansT[0], 72, 250 + z * .92); c.fillText(t.plansT[1], 72, 250 + z * 1.78);
-  let y = 250 + z * 1.78 + 130; const items = [[t.done, 1], ...planList(p, lang, n).map(s => [s, 0])];
+  let y = 250 + z * 1.78 + 130; const items = [[t.done, 1], ...planList(p, lang).map(s => [s, 0])];
   c.font = `600 50px ${G}`;
   const lines = s => { const o = []; let l = ''; for (const w of s.split(' ')) { if (l && c.measureText(l + ' ' + w).width > 800) { o.push(l); l = w; } else l = l ? l + ' ' + w : w; } return o.concat(l); };
   const all = items.map(([s, d]) => [lines(s), d]), h = all.reduce((s, [l]) => s + l.length * 62, 0), gap = Math.min(56, (1770 - y - h) / (all.length - 1));

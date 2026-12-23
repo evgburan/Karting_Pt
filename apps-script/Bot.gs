@@ -1,5 +1,5 @@
 /**
- * @karting_pt_bot — подписка на гонки, запись, отмена и «Хочу покататься».
+ * @karting_pt_bot — подписка на гонки, запись, отмена и «Календарь покатушек».
  * Лежит рядом с Code.gs в том же проекте и пользуется его функциями: register, cancel, myEntries, publicEvents.
  * Код на чистом ES5, как и Code.gs.
  *
@@ -20,23 +20,24 @@
  */
 
 var WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyePWRgZqXMs90Tby6WzCnCHFyomEZ0ryLJxdDPG-bz2ziDgEmAqLeXgL1T0BPNs_KN/exec';
+var BOT_NAME = 'karting_pt_bot';
 var TRACKS = { campera: 'Кампера', kip: 'Палмела', almeirim: 'Алмейрин', batalha: 'Баталия', kiro: 'KIRO' };
 // Язык берём из Telegram: русский и украинский → ru, португальский → pt, остальные → en
 var L = {
-  ru: { races: '🏁 Гонки', mine: '🎫 Мои записи', ride: '🛞 Хочу покататься', subs: '🔔 Уведомления',
+  ru: { races: '🏁 Гонки', mine: '🎫 Мои записи', ride: '📅 Календарь покатушек', subs: '🔔 Уведомления',
     s26: 'Готово. Лови свои итоги, а в 2027 я напишу, когда откроется запись на новую гонку, и ещё раз за неделю до старта. Отписаться можно в «Уведомлениях».',
-    s26cap: 'Твои планы на 2027. Не твоё? Внутри можно перемешать, и там же весь твой сезон.', s26open: 'Открыть мои итоги', s26ask: 'Как ты записан в результатах? Напиши имя или фамилию, и я найду твои итоги.', s26pick: 'Кто из них ты?', s26none: 'Не нашёл. Попробуй только фамилию, латиницей.', s26err: 'Итоги сейчас не открываются. Попробуй чуть позже.' },
-  pt: { races: '🏁 Corridas', mine: '🎫 As minhas inscrições', ride: '🛞 Quero andar de kart', subs: '🔔 Avisos',
+    s26cap: 'Твои планы на 2027. А внутри весь твой сезон.', s26open: 'Открыть мои итоги', s26ask: 'Как ты записан в результатах? Напиши имя или фамилию, и я найду твои итоги.', s26pick: 'Кто из них ты?', s26none: 'Не нашёл. Попробуй только фамилию, латиницей.', s26err: 'Итоги сейчас не открываются. Попробуй чуть позже.' },
+  pt: { races: '🏁 Corridas', mine: '🎫 As minhas inscrições', ride: '📅 Calendário de voltas', subs: '🔔 Avisos',
     s26: 'Feito. Aqui vai o teu resumo. Em 2027 aviso-te quando abrirem as inscrições para uma corrida e outra vez uma semana antes. Podes cancelar em «Avisos».',
-    s26cap: 'Os teus planos para 2027. Não és tu? Lá dentro podes baralhar e ver toda a tua época.', s26open: 'Abrir o meu resumo', s26ask: 'Com que nome apareces nos resultados? Escreve o nome ou o apelido e eu procuro o teu resumo.', s26pick: 'Qual destes és tu?', s26none: 'Não encontrei. Tenta só o apelido.', s26err: 'O resumo não está a abrir. Tenta daqui a pouco.' },
-  en: { races: '🏁 Races', mine: '🎫 My entries', ride: '🛞 Go karting together', subs: '🔔 Notifications',
+    s26cap: 'Os teus planos para 2027. Lá dentro está toda a tua época.', s26open: 'Abrir o meu resumo', s26ask: 'Com que nome apareces nos resultados? Escreve o nome ou o apelido e eu procuro o teu resumo.', s26pick: 'Qual destes és tu?', s26none: 'Não encontrei. Tenta só o apelido.', s26err: 'O resumo não está a abrir. Tenta daqui a pouco.' },
+  en: { races: '🏁 Races', mine: '🎫 My entries', ride: '📅 Ride calendar', subs: '🔔 Notifications',
     s26: "Done. Here's your recap. In 2027 I'll message you when sign-up opens for a new race, and once more a week before it. You can turn this off under Notifications.",
-    s26cap: 'Your plans for 2027. Not you? Shuffle them inside, next to your full season.', s26open: 'Open my recap', s26ask: 'What name are you under in the results? Type your first or last name and I will find your recap.', s26pick: 'Which one is you?', s26none: 'No match. Try just your last name.', s26err: "The recap isn't opening right now. Try again a bit later." }
+    s26cap: 'Your plans for 2027. Your full season is inside.', s26open: 'Open my recap', s26ask: 'What name are you under in the results? Type your first or last name and I will find your recap.', s26pick: 'Which one is you?', s26none: 'No match. Try just your last name.', s26err: "The recap isn't opening right now. Try again a bit later." }
 };
 function langOf(from) { var l = String((from && from.language_code) || 'ru').slice(0, 2); return l === 'ru' || l === 'uk' || l === 'be' ? 'ru' : l === 'pt' ? 'pt' : 'en'; }
 
-var SUB_COLS = ['Telegram ID', 'Имя', 'Ник', 'Подписан', 'Откуда', 'Дата'];
-var RIDE_COLS = ['Дата', 'Трасса', 'Telegram ID', 'Имя', 'Ник', 'Записан'];
+var SUB_COLS = ['Telegram ID', 'Имя', 'Ник', 'Подписан', 'Откуда', 'Дата', 'Покатушки'];   // «Подписан» — гонки, «Покатушки» — новые поездки в календаре
+var RIDE_COLS = ['Дата', 'Трасса', 'Telegram ID', 'Имя', 'Ник', 'Записан', 'Когда'];
 
 // ───────────────────────── Вход ─────────────────────────
 
@@ -77,10 +78,14 @@ function botUpdate(u) {
   if (key === 'mine') return showMine(m.from);
   if (key === 'ride') return showRides(m.from.id);
   if (key === 'subs') return showSubs(m.from);
+  // старая кнопка меню остаётся у людей на экране, пока бот не пришлёт новую
+  if (t.indexOf('хочу покататься') >= 0 || t.indexOf('quero andar de kart') >= 0 || t.indexOf('go karting together') >= 0) { say(m.from.id, 'Теперь это «Календарь покатушек».', menu(m.from)); return showRides(m.from.id); }
+  var typed = typedDay(t);
+  if (typed) return askTrack(m.from.id, typed);
   if (text && CacheService.getScriptCache().get('s26_' + m.from.id)) return findSeason(m.from, text);
   if (t.indexOf('итог') >= 0 || t.indexOf('resumo') >= 0 || t.indexOf('recap') >= 0) return sendSeason(m.from);
   if (t.indexOf('мои') >= 0 || t.indexOf('отмен') >= 0) return showMine(m.from);
-  if (t.indexOf('покат') >= 0 || t.indexOf('прокат') >= 0) return showRides(m.from.id);
+  if (t.indexOf('покат') >= 0 || t.indexOf('прокат') >= 0 || t.indexOf('календар') >= 0) return showRides(m.from.id);
   if (t.indexOf('уведом') >= 0 || t.indexOf('подпис') >= 0) return showSubs(m.from);
   if (t.indexOf('гонк') >= 0 || t.indexOf('когда') >= 0 || t.indexOf('цен') >= 0 || t.indexOf('запис') >= 0) return showRaces(m.chat.id);
   say(m.chat.id, 'Вот что я умею:', menu(m.from));
@@ -94,6 +99,7 @@ function botButton(q) {
   if (d[0] === 'races') return showRaces(chat);
   if (d[0] === 's26') return seasonCard(who, d[1]);
   if (d[0] === 'sub') { setSub(who, d[1] === '1', 'бот'); return showSubs(who); }
+  if (d[0] === 'rn') { setSub(who, d[1] === '1', 'бот', true); return showSubs(who); }
   if (d[0] === 'ask') return askEntry(who, d[1]);
   if (d[0] === 'reg') return doEntry(who, d[1], d[2] === '1');
   if (d[0] === 'drop') return say(chat, 'Точно отменить запись?', { inline_keyboard: [[btn('Да, отменить', 'drop!|' + d[1] + '|' + (d[2] || ''))]] });
@@ -101,7 +107,8 @@ function botButton(q) {
   if (d[0] === 'rides') return showRides(chat);
   if (d[0] === 'rt') return askDay(chat);
   if (d[0] === 'rd') return askTrack(chat, d[1]);
-  if (d[0] === 'rj') return joinRide(who, d[1], d[2]);
+  if (d[0] === 'rk') return askTime(chat, d[1], d[2]);
+  if (d[0] === 'rj') return joinRide(who, d[1], d[2], d[3]);
   if (d[0] === 'rl') return leaveRide(who, d[1], d[2]);
 }
 
@@ -114,6 +121,11 @@ function botStart(from, payload) {
     s26Add('bot', 'tg' + from.id, langOf(from), 'telegram');
     say(from.id, L[langOf(from)].s26, menu(from));
     sendSeason(from);
+  } else if (new RegExp('^r[0-9]{8}_[a-z]+$').test(payload)) {   // ссылка на поездку, которой поделились в чате
+    var day = payload.slice(1, 5) + '-' + payload.slice(5, 7) + '-' + payload.slice(7, 9), track = payload.slice(10), r = rideOf(day, track);
+    say(from.id, 'Привет! Это бот «Катаемся Чатом».', menu(from));
+    if (!r) return showRides(from.id);
+    say(from.id, rideText(r), { inline_keyboard: [rideHas(r, from.id) ? [btn('Не поеду', 'rl|' + day + '|' + track)] : [btn('🙋 Я с вами', 'rj|' + day + '|' + track)], [btn('Весь календарь', 'rides')]] });
   } else if (payload === 'notify') {
     setSub(from, true, 'сайт');
     say(from.id, 'Готово, ты в списке. Напишу, когда откроется запись на новую гонку, и ещё раз за неделю до старта. Больше ничего слать не буду.', menu(from));
@@ -169,7 +181,7 @@ function seasonCard(from, id) {
   CacheService.getScriptCache().remove('s26_' + from.id);
   s26Add('card', 'tg' + from.id, lang, 'telegram');
   var kb = { inline_keyboard: [[{ text: t.s26open, web_app: { url: SITE_URL + '2026/?lang=' + lang + '&p=' + id } }]] };
-  if (!api('sendPhoto', { chat_id: from.id, photo: SITE_URL + '2026/cards/' + id + '-' + lang + '.jpg', caption: t.s26cap, reply_markup: kb })) say(from.id, t.s26cap, kb);
+  if (!api('sendPhoto', { chat_id: from.id, photo: SITE_URL + '2026/cards/' + id + '-' + lang + '.jpg?v=2', caption: t.s26cap, reply_markup: kb })) say(from.id, t.s26cap, kb);
 }
 
 // Счётчики. С сайта приходит событие и случайный номер браузера, без имён. Номер Telegram храним отпечатком
@@ -196,18 +208,20 @@ function statsText() {
   return ['Итоги сезона 2026, разных людей (по браузерам):', '', 'Зашли: ' + u(all) + ' (с главной ' + u(src.home) + ', из Telegram ' + u(src.telegram) + ', по ссылке ' + u(src.link) + ')',
     'Общий сезон открыли: ' + u(who.open), '…листали дальше: ' + u(who.scroll), '…дошли до конца: ' + u(who.end), 'Нажали «Прислать мои итоги»: ' + u(who.tg), '',
     'Запустили бота из итогов: ' + u(who.bot), 'Получили картинку в боте: ' + u(who.card), '',
-    'Открыли личную страницу: ' + u(who.me_open), '…дошли до конца: ' + u(who.me_end), 'Перемешали планы: ' + u(who.mix), 'Нажали «Поделиться»: ' + u(who.share), 'Скопировали ссылку: ' + u(who.link)].join('\n');
+    'Открыли личную страницу: ' + u(who.me_open), '…дошли до конца: ' + u(who.me_end), 'Нажали «Поделиться»: ' + u(who.share), 'Скопировали ссылку: ' + u(who.link)].join('\n');
 }
 
 function showSubs(from) {
-  if (isSub(from.id)) return say(from.id, 'Уведомления включены: новая гонка и напоминание за неделю.', { inline_keyboard: [[btn('Отписаться', 'sub|0')]] });
-  say(from.id, 'Написать тебе, когда откроется запись на новую гонку?', { inline_keyboard: [[btn('Да, пиши', 'sub|1')]] });
+  var race = isSub(from.id), ride = wantsRides(from.id);
+  say(from.id, '🔔 О чём тебе писать?\n\n🏁 Гонки: ' + (race ? 'включено' : 'выключено') + '. Когда откроется запись и ещё раз за неделю.\n📅 Покатушки: ' + (ride ? 'включено' : 'выключено') + '. Когда кто-то собирается в прокат и зовёт с собой.',
+    { inline_keyboard: [[btn((race ? '🔕 Выключить' : '🔔 Включить') + ' гонки', 'sub|' + (race ? 0 : 1))], [btn((ride ? '🔕 Выключить' : '🔔 Включить') + ' покатушки', 'rn|' + (ride ? 0 : 1))]] });
 }
 
 function botSheet(name, cols) {
   var ss = SpreadsheetApp.openById(secret('BOT_SHEET'));
   var sh = ss.getSheetByName(name);
-  if (!sh) { sh = ss.insertSheet(name); sh.getRange(1, 1, 1, cols.length).setValues([cols]); sh.setFrozenRows(1); }
+  if (!sh) { sh = ss.insertSheet(name); sh.setFrozenRows(1); }
+  if (sh.getLastColumn() < cols.length) sh.getRange(1, 1, 1, cols.length).setValues([cols]);      // новая таблица или добавилась колонка
   return sh;
 }
 function rowsOf(sh, n) { var last = sh.getLastRow(); return last < 2 ? [] : sh.getRange(2, 1, last - 1, n).getValues(); }
@@ -215,12 +229,15 @@ function userName(from) { return clean([from.first_name, from.last_name].filter(
 
 function subs() { return rowsOf(botSheet('Подписчики', SUB_COLS), SUB_COLS.length); }
 function isSub(id) { return subs().some(function (r) { return String(r[0]) === String(id) && r[3] === 'да'; }); }
-function setSub(from, on, src) {
+// ride: подписка на новые поездки. Она отдельная: кто подписан только на гонки, про покатушки сообщений не получает
+function wantsRides(id) { return subs().some(function (r) { return String(r[0]) === String(id) && r[6] === 'да'; }); }
+function setSub(from, on, src, ride) {
   locked(function () {
-    var sh = botSheet('Подписчики', SUB_COLS), all = rowsOf(sh, SUB_COLS.length), at = -1;
+    var sh = botSheet('Подписчики', SUB_COLS), all = rowsOf(sh, SUB_COLS.length), at = -1, yes = on ? 'да' : 'нет';
     for (var i = 0; i < all.length; i++) if (String(all[i][0]) === String(from.id)) at = i;
     if (at < 0 && !on) return;
-    var row = [String(from.id), safeCellValue(userName(from)), from.username ? '@' + from.username : '', on ? 'да' : 'нет', at < 0 ? src : all[at][4], at < 0 ? new Date() : all[at][5]];
+    var old = at < 0 ? ['', '', '', 'нет', src, new Date(), ''] : all[at];
+    var row = [String(from.id), safeCellValue(userName(from)), from.username ? '@' + from.username : '', ride ? old[3] : yes, old[4], old[5], ride ? yes : old[6]];
     sh.getRange(at < 0 ? all.length + 2 : at + 2, 1, 1, row.length).setValues([row]);
   });
 }
@@ -229,7 +246,7 @@ function setSub(from, on, src) {
 
 function showRaces(chat) {
   var list = publicEvents('ru');
-  if (!list.length) return say(chat, 'Новых гонок пока нет. Включи уведомления, и я напишу, когда откроется запись. А пока можно собраться просто покататься.', { inline_keyboard: [[btn('Хочу покататься', 'rt')], [btn('Включить уведомления', 'sub|1')]] });
+  if (!list.length) return say(chat, 'Новых гонок пока нет. Включи уведомления, и я напишу, когда откроется запись. А пока можно собраться просто покататься.', { inline_keyboard: [[btn('📅 Календарь покатушек', 'rides')], [btn('Включить уведомления', 'sub|1')]] });
   list.forEach(function (ev) {
     var kb = [];
     if (ev.registration === 'open') kb.push([btn('Записаться', 'ask|' + ev.id)]);
@@ -284,96 +301,125 @@ function doCancel(from, id, session) {
   if (!r.ok) say(from.id, r.reason === 'not_found' ? 'Этой записи уже нет.' : 'Не получилось отменить. Напиши организатору.');
 }
 
-// ───────────────────────── Хочу покататься ─────────────────────────
-// Просто прокат компанией. Поездка = трасса + день: кто первый выбрал, тот и начал сбор, остальные нажимают «Я с вами».
-// Нет даты → лист ожидания трассы: как только кто-то назначит день, бот напишет всем, кто ждёт.
+// ───────────────────────── Календарь покатушек ─────────────────────────
+// Не гонка, просто прокат компанией. Поездка = трасса + день. Кто-то добавляет её в календарь, подписанные на поездки
+// получают сообщение и жмут «Я с вами». Те, кто уже едет, узнают о каждом новом попутчике.
 
-var ANY = 'any';      // вместо дня: дата не выбрана
-var WAIT_DAYS = 60;   // столько живёт запись в листе ожидания
+var TIMES = { m: 'утром', d: 'днём', e: 'вечером' };
 
 function dayText(key, short) {
-  if (key === ANY) return 'дата не выбрана';
   var days = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'], m = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
   var p = key.split('-'), d = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]), 12)), mon = m[d.getUTCMonth()];
   return days[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + (short ? mon.slice(0, 3) : mon);
 }
 function dayKey(offset) { return Utilities.formatDate(new Date(new Date().getTime() + offset * 86400000), TZ, 'yyyy-MM-dd'); }
 function cellDay(v) { return v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v).replace("'", ''); }
-function validRide(day, track) { return !!TRACKS[track] && (day === ANY || (new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$').test(day) && day >= dayKey(0) && day <= dayKey(60))); }
+function validRide(day, track) { return !!TRACKS[track] && new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$').test(day) && day >= dayKey(0) && day <= dayKey(60); }
+
+// «27.12» или «27 декабря» обычным сообщением
+function typedDay(t) {
+  var m = t.match(new RegExp('^([0-9]{1,2})[./ ]([0-9]{1,2}|[а-я]{3,8})(?:[./ ][0-9]{2,4})?$'));
+  if (!m) return '';
+  var mon = Number(m[2]) || ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'].indexOf(m[2].slice(0, 3)) + 1, end = '-' + ('0' + mon).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+  for (var i = 0; i <= 60; i++) if (dayKey(i).slice(4) === end) return dayKey(i);
+  return '';
+}
 
 function rides() {
-  var today = dayKey(0), old = new Date().getTime() - WAIT_DAYS * 86400000, map = {};
+  var today = dayKey(0), map = {};
   rowsOf(botSheet('Покатушки', RIDE_COLS), RIDE_COLS.length).forEach(function (r, i) {
     var day = cellDay(r[0]);
-    if (!r[2] || !TRACKS[r[1]] || (day === ANY ? new Date(r[5]).getTime() < old : day < today)) return;
-    var k = day + '|' + r[1];
-    (map[k] = map[k] || { day: day, track: r[1], people: [] }).people.push({ id: String(r[2]), name: r[3], nick: r[4], row: i + 2 });
+    if (!r[2] || !TRACKS[r[1]] || !(day >= today && day < 'a')) return;
+    var k = day + '|' + r[1], x = map[k] = map[k] || { day: day, track: r[1], time: '', people: [] };
+    x.time = x.time || (TIMES[r[6]] ? r[6] : '');
+    x.people.push({ id: String(r[2]), name: r[3], nick: r[4], row: i + 2 });
   });
-  return Object.keys(map).sort().map(function (k) { return map[k]; });      // «any» по алфавиту после дат
+  return Object.keys(map).sort().map(function (k) { return map[k]; });
 }
 function rideOf(day, track) { return rides().filter(function (r) { return r.day === day && r.track === track; })[0]; }
 function rideHas(r, id) { return !!r && r.people.some(function (p) { return p.id === String(id); }); }
-function rideText(r) {
-  return TRACKS[r.track] + ', ' + dayText(r.day) + '\n' + (r.day === ANY ? 'Ждут (' : 'Едут (') + r.people.length + '): ' + r.people.map(function (p) { return p.name + (p.nick ? ' ' + p.nick : ''); }).join(', ');
-}
+function rideWhen(r) { return dayText(r.day) + (r.time ? ', ' + TIMES[r.time] : ''); }
+function ridePeople(r) { return r.people.map(function (p) { return p.name + (p.nick ? ' ' + p.nick : ''); }).join(', '); }
+function rideText(r) { return '📍 ' + TRACKS[r.track] + '\n🗓 ' + rideWhen(r) + '\nЕдут (' + r.people.length + '): ' + ridePeople(r); }
 
-// Один экран: кто, куда и когда, и под ним все кнопки
+// Один экран: что это такое, кто куда едет, и под ним все кнопки
 function showRides(chat) {
-  var list = rides(), dated = list.filter(function (r) { return r.day !== ANY; }).slice(0, 12), wait = list.filter(function (r) { return r.day === ANY; });
-  var l = [], kb = [];
-  if (dated.length) { l.push('Кто куда едет'); dated.forEach(function (r) { l.push('', dayText(r.day) + ' · ' + TRACKS[r.track], r.people.map(function (p) { return p.name + (p.nick ? ' ' + p.nick : ''); }).join(', ')); }); }
-  if (wait.length) { l.push(l.length ? '\nЖдут компанию, день не выбран' : 'Ждут компанию, день не выбран'); wait.forEach(function (r) { l.push(TRACKS[r.track] + ': ' + r.people.map(function (p) { return p.name + (p.nick ? ' ' + p.nick : ''); }).join(', ')); }); }
-  if (!l.length) l.push('Пока никто не собирается. Ткни день в календаре, и остальные присоединятся. Нет даты? Встань в лист ожидания.');
-  dated.forEach(function (r) { var me = rideHas(r, chat); kb.push([btn((me ? '✖️ Не поеду: ' : '🙋 Я с вами: ') + dayText(r.day, true) + ', ' + TRACKS[r.track], (me ? 'rl|' : 'rj|') + r.day + '|' + r.track)]); });
-  wait.forEach(function (r) { if (rideHas(r, chat)) kb.push([btn('✖️ Больше не жду: ' + TRACKS[r.track], 'rl|any|' + r.track)]); });
-  kb.push([btn('📅 Выбрать день', 'rt'), btn('⏳ В лист ожидания', 'rd|any')]);
+  var list = rides().slice(0, 12), on = wantsRides(chat), kb = [];
+  var l = ['📅 Календарь покатушек', '', 'Это не гонка, а обычный прокат, только компанией. Хочешь поехать? Добавь день и трассу. Поездка появится здесь, и другие смогут присоединиться.', ''];
+  if (list.length) l.push('Кто уже собирается:'); else l.push('Пока пусто. Добавь первую поездку.');
+  list.forEach(function (r) {
+    l.push('', TRACKS[r.track] + ', ' + rideWhen(r), ridePeople(r));
+    var me = rideHas(r, chat);
+    kb.push([btn((me ? '✖️ Не поеду: ' : '🙋 Я с вами: ') + dayText(r.day, true) + ', ' + TRACKS[r.track], (me ? 'rl|' : 'rj|') + r.day + '|' + r.track)]);
+  });
+  kb.push([btn('➕ Добавить поездку', 'rt')]);
+  kb.push([on ? btn('🔕 Не писать о новых поездках', 'rn|0') : btn('🔔 Писать мне о новых поездках', 'rn|1')]);
   say(chat, l.join('\n').slice(0, 4000), { inline_keyboard: kb });
 }
 
 function askDay(chat) {
-  var kb = [], line = [], busy = {};
-  rides().forEach(function (r) { busy[r.day] = (busy[r.day] || 0) + r.people.length; });
-  for (var i = 0; i < 21; i++) { var k = dayKey(i); line.push(btn(dayText(k, true) + (busy[k] ? ' · ' + busy[k] : ''), 'rd|' + k)); if (line.length === 3) { kb.push(line); line = []; } }
-  kb.push([btn('Любой день, лист ожидания', 'rd|any')]);
-  say(chat, 'Когда едем?' + (Object.keys(busy).some(function (k) { return k !== ANY; }) ? ' Цифра рядом с днём — сколько человек уже собралось.' : ''), { inline_keyboard: kb });
+  var kb = [], line = [];
+  for (var i = 0; i < 21; i++) { var k = dayKey(i); line.push(btn(dayText(k, true), 'rd|' + k)); if (line.length === 3) { kb.push(line); line = []; } }
+  say(chat, 'Шаг 1 из 3. Когда едем?\n\nНужен день подальше? Напиши дату сообщением, например 27.12.', { inline_keyboard: kb });
 }
 
+// Если на эту трассу в этот день уже едут, новую поездку не заводим, а предлагаем присоединиться
 function askTrack(chat, day) {
-  var list = rides();
-  say(chat, (day === ANY ? 'Лист ожидания. Как только кто-то назначит день, я напишу.' : dayText(day) + '.') + ' Куда? Имя и ник увидят все, кто откроет список.', { inline_keyboard: Object.keys(TRACKS).map(function (t) {
-    var r = list.filter(function (x) { return x.day === day && x.track === t; })[0];
-    return [btn(TRACKS[t] + (r ? ' · ' + r.people.length : ''), 'rj|' + day + '|' + t)];
+  var list = rides().filter(function (r) { return r.day === day; });
+  say(chat, 'Шаг 2 из 3. ' + dayText(day) + ', какая трасса?', { inline_keyboard: Object.keys(TRACKS).map(function (t) {
+    var r = list.filter(function (x) { return x.track === t; })[0];
+    return [r ? btn(TRACKS[t] + ' · уже едут: ' + r.people.length, 'rj|' + day + '|' + t) : btn(TRACKS[t], 'rk|' + day + '|' + t)];
   }) });
 }
 
-function joinRide(from, day, track) {
-  if (!validRide(day, track)) return say(from.id, 'Этот день уже прошёл. Выбери другой.');
-  var added = false, waiting = [];
+function askTime(chat, day, track) {
+  if (!validRide(day, track)) return say(chat, 'Этот день не подходит. Выбери другой.', { inline_keyboard: [[btn('Выбрать день', 'rt')]] });
+  var k = 'rj|' + day + '|' + track + '|';
+  say(chat, 'Шаг 3 из 3. ' + TRACKS[track] + ', ' + dayText(day) + '. Во сколько примерно?\n\nПосле этого поездка появится в календаре. Твоё имя и ник увидят другие, чтобы договориться.', { inline_keyboard: [[btn('Утром', k + 'm'), btn('Днём', k + 'd'), btn('Вечером', k + 'e')], [btn('Пока не знаю', k + 'x')]] });
+}
+
+function joinRide(from, day, track, time) {
+  if (!validRide(day, track)) return say(from.id, 'Этот день не подходит. Выбери другой.', { inline_keyboard: [[btn('Выбрать день', 'rt')]] });
+  var added = false, first = false, cache = CacheService.getScriptCache(), quota = 'rides' + from.id, made = Number(cache.get(quota) || 0);
   locked(function () {
-    if (rideHas(rideOf(day, track), from.id)) return;
-    var sh = botSheet('Покатушки', RIDE_COLS), wait = day === ANY ? null : rideOf(ANY, track), first = !rideOf(day, track);
-    // назначил день — из листа ожидания этой трассы убираем; первому на дне помогаем позвать тех, кто ждёт
-    (wait ? wait.people : []).forEach(function (p) { if (p.id === String(from.id)) sh.getRange(p.row, 3).setValue(''); else if (first) waiting.push(p.id); });
+    var was = rideOf(day, track);
+    if (rideHas(was, from.id)) return;
+    first = !was;
+    if (first && made >= 3) return;                       // новая поездка уходит всем подписанным: не больше трёх за несколько часов
+    var sh = botSheet('Покатушки', RIDE_COLS);
     // апостроф — чтобы таблица не превратила день в дату другого пояса
-    sh.getRange(sh.getLastRow() + 1, 1, 1, RIDE_COLS.length).setValues([["'" + day, track, String(from.id), safeCellValue(userName(from)), from.username ? '@' + from.username : '', new Date()]]);
+    sh.getRange(sh.getLastRow() + 1, 1, 1, RIDE_COLS.length).setValues([["'" + day, track, String(from.id), safeCellValue(userName(from)), from.username ? '@' + from.username : '', new Date(), was ? was.time : TIMES[time] ? time : '']]);
     SpreadsheetApp.flush();
     added = true;
   });
-  var r = rideOf(day, track), me = userName(from) + (from.username ? ' @' + from.username : '');
+  if (first && !added) return say(from.id, 'Ты уже добавил три поездки подряд. Следующую можно чуть позже.');
+  var r = rideOf(day, track);
   if (!r) return;
-  say(from.id, (added ? (day === ANY ? 'Записал в лист ожидания.\n\n' : 'Ты в деле.\n\n') : 'Ты уже в списке.\n\n') + rideText(r) + (day === ANY ? '' : '\n\nКарты и время бронируйте на трассе сами.'), { inline_keyboard: [[btn(day === ANY ? 'Больше не жду' : 'Не поеду', 'rl|' + day + '|' + track)], [btn('Кто ещё едет', 'rides')]] });
+  var link = 'https://t.me/' + BOT_NAME + '?start=r' + day.split('-').join('') + '_' + track;
+  var share = 'https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent('Едем кататься: ' + TRACKS[track] + ', ' + rideWhen(r) + '. Кто с нами?');
+  say(from.id, (!added ? 'Ты уже едешь.' : first ? 'Готово, поездка в календаре. Позови остальных: кнопка ниже отправит ссылку в любой чат.' : 'Ты едешь.') + '\n\n' + rideText(r) + '\n\nКарты бронируйте на трассе сами.',
+    { inline_keyboard: [[{ text: '📣 Позвать в чат', url: share }], [btn('Не поеду', 'rl|' + day + '|' + track), btn('Весь календарь', 'rides')]] });
   if (!added) return;
-  r.people.forEach(function (p) { if (p.id !== String(from.id)) say(p.id, (day === ANY ? 'Ещё один ждёт компанию: ' : 'К вам присоединились: ') + me + '\n\n' + rideText(r), day === ANY ? { inline_keyboard: [[btn('📅 Назначить день', 'rt')]] } : null); });
-  waiting.forEach(function (id) { say(id, 'Появился день! ' + me + ' едет: ' + TRACKS[track] + ', ' + dayText(day) + '.', { inline_keyboard: [[btn('🙋 Я с вами', 'rj|' + day + '|' + track)]] }); });
+  var me = userName(from) + (from.username ? ' @' + from.username : '');
+  if (!first) { r.people.forEach(function (p) { if (p.id !== String(from.id)) say(p.id, 'К поездке присоединяется ' + me + '.\n\n' + rideText(r)); }); return; }
+  cache.put(quota, String(made + 1), 21600);
+  subs().forEach(function (s) {
+    if (s[6] !== 'да' || String(s[0]) === String(from.id)) return;
+    say(s[0], 'Новая поездка в календаре.\n\n' + rideText(r), { inline_keyboard: [[btn('🙋 Я с вами', 'rj|' + day + '|' + track)], [btn('🔕 Не писать о поездках', 'rn|0')]] });
+    Utilities.sleep(50);
+  });
 }
 
 function leaveRide(from, day, track) {
   if (!TRACKS[track]) return;
+  var was = null;
   locked(function () {
     var r = rideOf(day, track);
-    (r ? r.people : []).forEach(function (p) { if (p.id === String(from.id)) botSheet('Покатушки', RIDE_COLS).getRange(p.row, 3).setValue(''); });
+    (r ? r.people : []).forEach(function (p) { if (p.id === String(from.id)) { was = r; botSheet('Покатушки', RIDE_COLS).getRange(p.row, 3).setValue(''); } });
   });
-  say(from.id, 'Убрал тебя из списка: ' + TRACKS[track] + ', ' + dayText(day) + '.');
+  if (!was) return say(from.id, 'Тебя в этой поездке уже нет.', { inline_keyboard: [[btn('Весь календарь', 'rides')]] });
+  say(from.id, 'Ты больше не едешь: ' + TRACKS[track] + ', ' + dayText(day) + '.', { inline_keyboard: [[btn('Весь календарь', 'rides')]] });
+  was.people.forEach(function (p) { if (p.id !== String(from.id)) say(p.id, userName(from) + ' не поедет: ' + TRACKS[track] + ', ' + dayText(day) + '. Остаётся: ' + (was.people.length - 1) + '.'); });
 }
 
 // ───────────────────────── Анонсы: только после кнопки в оргчате ─────────────────────────
@@ -454,3 +500,10 @@ function setupBot() {
   console.log(ok ? 'Бот подключён' : 'Telegram не принял адрес, смотри ошибку выше');
 }
 function botOff() { console.log(api('deleteWebhook', {}) ? 'Бот отключён' : 'Не получилось'); }
+
+// Сверка с GitHub после вставки кода: число функций и отпечаток
+function aCheck() {
+  var f = [langOf, botHook, botUpdate, botButton, botStart, season26, sendSeason, findSeason, latin, seasonCard, s26Hit, s26Add, statsText, showSubs, botSheet, rowsOf, userName, subs, isSub, wantsRides, setSub, showRaces, raceText, askEntry, tgWho, doEntry, showMine, doCancel, dayText, dayKey, cellDay, validRide, typedDay, rides, rideOf, rideHas, rideWhen, ridePeople, rideText, showRides, askDay, askTrack, askTime, joinRide, leaveRide, draftAnnounce, sendAnnounce, botDaily, weekReminder, btn, menu, say, api, locked, setupBot, botOff];
+  var s = f.map(String).join('') + JSON.stringify([WEBAPP_URL, BOT_NAME, TRACKS, L, SUB_COLS, RIDE_COLS, STAT_COLS, STAT_EVENTS, TIMES]);
+  console.log(f.length + ' ' + handleHash(s.replace(new RegExp('[\\s;]', 'g'), '')));
+}

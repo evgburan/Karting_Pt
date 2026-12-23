@@ -55,7 +55,7 @@ p{margin-top:14px;max-width:34ch}
 .rows li{padding:13px 0;border-top:1px solid #fbfcfa2e;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:baseline}
 .rows b{font:800 30px/1 var(--display)}.rows span{grid-column:1/-1;color:var(--dim);font-size:15px}
 .rows em{font-style:normal;font-weight:500;font-size:15px}
-.rows.tight{margin-top:14px}.rows.tight li{padding:8px 0}.rows.tight b{font-size:24px}
+.rows.tight{margin-top:14px}.rows.tight li{padding:8px 0}.rows.tight b{font-size:24px}@media(max-height:620px){.rows.tight li{padding:5px 0}.rows.tight b{font-size:21px}}
 .y .rows li{border-color:#14121033}.y .rows span{color:#4b3d0c}
 .plate{display:inline-grid;place-items:center;min-width:1.5em;padding:.02em .22em 0;background:var(--plate);color:var(--ink);border-radius:.14em;font:900 1em/1.15 var(--display)}
 .y .plate{background:var(--ink);color:var(--plate)}
@@ -85,7 +85,6 @@ p{margin-top:14px;max-width:34ch}
 @keyframes flag{to{background-position:-352px 0}}
 .quiet{background:none;border:0;min-height:44px;text-decoration:underline;text-underline-offset:4px;color:var(--dim)}
 .card{height:min(calc(100vh - 226px),calc((100vw - 44px)*1.778));aspect-ratio:9/16;border-radius:14px;margin:0 auto;display:block;background:#2b2824}
-.acts.two{grid-template-columns:1fr 1.5fr}.acts.two .btn{padding:0 10px}
 /* Рисунки на цветных экранах */
 .speed,.climb,.dots{position:absolute!important;left:0;right:0;top:92px;height:calc(100% - 470px);min-height:110px}
 .speed i{position:absolute;right:0;height:5%;background:var(--paper);opacity:.9;transform:translateX(100%) skewX(-24deg)}.speed i:nth-child(3n){background:var(--ink)}
@@ -121,8 +120,8 @@ p{margin-top:14px;max-width:34ch}
     <ul id="list"></ul>
   </section>
 </main>
-<script src="data.js"></script>
-<script src="text.js"></script>
+<script src="data.js?v=3"></script>
+<script src="text.js?v=3"></script>
 <script>
 {
 const $ = id => document.getElementById(id), P = S26.pilots, PH = '../photos/', BOT = 'https://t.me/karting_pt_bot?start=s26';
@@ -211,12 +210,12 @@ function pilot(p) {
   out.push(S(`${photo(pic(p.ev[0]))}${ava}<h1 style="font-size:clamp(52px,16vw,88px)">${esc(p.n)}</h1><p class="t">${t.title}${p.r ? ', ' + t.place(p.r) : ''}</p>${hint}`));
   p.f.forEach(f => out.push(fact(p, f)));
   if (p.ev.length > 1) out.push(S(`${photo('video/onboard', '', 'd')}<h2>${t.path(p.ev.length)}</h2><p>${t.starts(p.st, p.ev.includes('batalha-sep'))} ${t.pathJ(p.ev.length)}</p><ul class="rows path">${p.ev.map(e => `<li><b>${t.ev[e][0]}</b><em>${t.ev[e][1]}</em></li>`).join('')}</ul>`));
-  out.push(S(`<img class="card" id="card" alt="${t.plansH}"><div class="acts two"><button type="button" class="btn g" data-mix>${t.shuffle}</button><button type="button" class="btn k" data-share>${t.share}</button></div>`));
+  out.push(S(`<img class="card" id="card" alt="${t.plansH}"><div class="acts"><button type="button" class="btn k" data-share>${t.share}</button></div>`));
   out.push(S(`${photo('home/batalha-group.jpg')}<h2>${t.nextH}</h2><p>${inTg ? t.nextTg : t.nextP}</p><div class="acts">${inTg ? '' : bot(t.send)}<button type="button" class="btn ${inTg ? 'k' : 'g'}" data-all>${t.seeAll}</button><button type="button" class="quiet" data-link>${t.copy}</button></div>`));
   return out;
 }
-let mix = 0, plans = null;
-async function plan(n) { mix = n; const p = cur, l = lang, r = await drawPlans(p, l, n); if (p !== cur || l !== lang || n !== mix) return; plans = r.canvas; $('card').src = plans.toDataURL('image/jpeg', .9); $('card').alt = t.plansH + ': ' + planList(p, l, n).join('; '); }
+let plans = null;
+async function plan() { const p = cur, l = lang, r = await drawPlans(p, l); if (p !== cur || l !== lang) return; plans = r.canvas; $('card').src = plans.toDataURL('image/jpeg', .9); $('card').alt = t.plansH + ': ' + planList(p, l).join('; '); }
 
 /* ── Скролл ── */
 const deck = $('deck'); let cur = null, idx = -1, N = 0, ss = [];
@@ -229,7 +228,7 @@ function show(p, keep) {
     const v = x.querySelector('video'); if (v) { v.muted = true; v.addEventListener('playing', () => v.classList.add('play')); }
   });
   $('bar').innerHTML = '<i></i>'.repeat(N); $('all').hidden = !p; $('home').hidden = !!p;
-  document.title = p ? `${p.n}, ${t.title}` : t.title; requestAnimationFrame(() => requestAnimationFrame(move)); if (p) plan(keep ? mix : 0);
+  document.title = p ? `${p.n}, ${t.title}` : t.title; requestAnimationFrame(() => requestAnimationFrame(move)); if (p) plan();
 }
 // Новый экран наезжает сверху, прошлый отстаёт, уменьшается и темнеет
 function move() {
@@ -283,12 +282,11 @@ async function share(b) {
   b.textContent = t.hold; b.disabled = true;      // нет системного «Поделиться»: картинку можно сохранить долгим нажатием
 }
 document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-find],[data-p],[data-all],[data-share],[data-mix],[data-link],[data-bot],[data-lang]'); if (!b) return; const d = b.dataset;
+  const b = e.target.closest('[data-find],[data-p],[data-all],[data-share],[data-link],[data-bot],[data-lang]'); if (!b) return; const d = b.dataset;
   if (d.lang) { useLang(d.lang); try { localStorage.setItem('rc_s26_lang', d.lang); } catch (x) {} show(cur, true); }
   else if ('find' in d) { hit('find'); find(true); }
   else if ('all' in d) open('');
   else if (d.p) open(d.p);
-  else if ('mix' in d) { hit('mix'); plan(mix + 1); }
   else if ('share' in d) { hit('share'); share(b); }
   else if ('link' in d) { hit('link'); const u = `https://racechat.pt/2026/?lang=${lang}#${cur.id}`; try { await navigator.clipboard.writeText(u); b.textContent = t.copied; } catch (x) { b.textContent = u; } }
   else { hit('tg'); if (inTg) { e.preventDefault(); TG.openTelegramLink(b.href); } }
