@@ -51,6 +51,7 @@ p{margin-top:14px;max-width:34ch}
 .nums{display:grid;gap:18px}.nums div{display:flex;align-items:baseline;gap:14px;font-size:20px}
 .nums b{font:900 clamp(84px,27vw,140px)/.8 var(--display)}
 /* Номинации и подиум */
+.k{font-weight:600;font-size:17px;margin:0 0 8px}.cv{font-size:clamp(58px,17.5vw,104px)}
 .rows{list-style:none;padding:0;margin-top:22px}
 .rows li{padding:13px 0;border-top:1px solid #fbfcfa2e;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:baseline}
 .rows b{font:800 30px/1 var(--display)}.rows span{grid-column:1/-1;color:var(--dim);font-size:15px}
@@ -120,8 +121,8 @@ p{margin-top:14px;max-width:34ch}
     <ul id="list"></ul>
   </section>
 </main>
-<script src="data.js?v=3"></script>
-<script src="text.js?v=3"></script>
+<script src="data.js?v=4"></script>
+<script src="text.js?v=4"></script>
 <script>
 {
 const $ = id => document.getElementById(id), P = S26.pilots, PH = '../photos/', BOT = 'https://t.me/karting_pt_bot?start=s26';
@@ -168,7 +169,7 @@ function season() {
   const names = P.map(p => esc(p.n)), rows = [0, 1, 2, 3, 4, 5, 6].map(k => names.filter((_, i) => i % 7 === k).join(' · ') + ' · ');
   const noms = (a, b, h, v) => S(`${photo(v, '', 'd')}<h2>${h}</h2><ul class="rows">${t.nom.slice(a, b).map(r => `<li><b>${r[0]}</b><span style="color:inherit">${r[1]}</span><span>${r[2]}</span></li>`).join('')}</ul>`);
   return [
-    S(`${photo('video/cover')}<h1>${t.title}</h1><p class="t">${t.coverP}</p>${hint}`),
+    S(`${photo('video/cover')}<p class="k">${t.title}</p><h1 class="cv">${t.coverH}</h1><p class="t">${t.coverP}</p>${hint}`),
     S(`<div class="names" aria-hidden="true">${rows.map(r => `<div>${r}${r}</div>`).join('')}</div><div class="nums">${[7, 5, 77].map((n, i) => `<div><b>${n}</b>${t.nums[i]}</div>`).join('')}</div>`, 'y'),
     S(`${photo('home/campera.jpg', '50% 45%')}<div class="big">35</div><h2>${t.dayH}</h2><p>${t.dayP}</p>`),
     S(`${lanes('Dimas Calcai', 'Alex Bashlykov', .016)}<div class="big">${num(.016)}<small>${t.sec}</small></div><h2>${t.gapH}</h2><p>${t.gapP}</p>`, 'r'),

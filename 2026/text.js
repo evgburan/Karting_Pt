@@ -4,7 +4,7 @@ const T = {
   ru: {
     title: 'Сезон 2026', all: 'Весь сезон', close: 'Закрыть', sec: 'с', dec: ',', race: n => `гонка ${n}`,
     ev: { 'kiro': ['KIRO', '28 марта', 'KIRO, март'], 'campera-apr': ['Кампера', '12 апреля', 'Кампера, апрель'], 'kip-may': ['Палмела', '23 мая', 'Палмела, май'], 'almeirim-jun': ['Алмейрин', '6 июня', 'Алмейрин, июнь'], 'batalha-sep': ['Баталия', '19 сентября', 'Баталия, сентябрь'], 'campera-oct': ['Кампера', '18 октября', 'Кампера, октябрь'], 'endurance-nov': ['Эндуранс в Палмеле', '1 ноября', 'Эндуранс в Палмеле, ноябрь'] },
-    coverP: 'Как это было. От KIRO в марте до эндуранса в ноябре.',
+    coverH: 'Вот это мы накатали!', coverP: 'В марте просто приехали покататься в KIRO. А в ноябре уже рубились в эндурансе 50 минут, руль на двоих. Потели, крутились, обгоняли и снова лезли в карт : )',
     nums: ['событий', 'трасс', 'пилотов'],
     dayH: 'пилотов за один день', dayP: 'Кампера, 12 апреля. Столько за сезон больше не собиралось. Для 24 из них это была первая гонка сезона.',
     gapH: 'Самый плотный финиш', gapP: 'Dimas Calcai и Alex Bashlykov. Баталия, спринт A5, борьба за шестое место. На скорости 60 км/ч это 27 сантиметров, кроссовок длиннее.',
@@ -52,7 +52,7 @@ const T = {
   en: {
     title: 'Season 2026', all: 'Full season', close: 'Close', sec: 's', dec: '.', race: n => `race ${n}`,
     ev: { 'kiro': ['KIRO', '28 March', 'KIRO, March'], 'campera-apr': ['Campera', '12 April', 'Campera, April'], 'kip-may': ['Palmela', '23 May', 'Palmela, May'], 'almeirim-jun': ['Almeirim', '6 June', 'Almeirim, June'], 'batalha-sep': ['Batalha', '19 September', 'Batalha, September'], 'campera-oct': ['Campera', '18 October', 'Campera, October'], 'endurance-nov': ['Palmela endurance', '1 November', 'Palmela endurance, November'] },
-    coverP: 'How it went, from KIRO in March to the endurance race in November.',
+    coverH: 'What a season that was!', coverP: 'In March we just turned up at KIRO for a drive. By November we were battling through a 50-minute endurance race, two to a kart. We sweated, spun, overtook and climbed straight back in : )',
     nums: ['events', 'tracks', 'drivers'],
     dayH: 'drivers in one day', dayP: 'Campera, 12 April. Our biggest day of the season. For 24 of them it was the first race of the year.',
     gapH: 'The closest finish', gapP: 'Dimas Calcai and Alex Bashlykov. Batalha, sprint A5, fighting for sixth. At 60 km/h that is 27 centimetres. Your shoe is longer.',
@@ -100,7 +100,7 @@ const T = {
   pt: {
     title: 'Época 2026', all: 'Toda a época', close: 'Fechar', sec: 's', dec: ',', race: n => `corrida ${n}`,
     ev: { 'kiro': ['KIRO', '28 de março', 'KIRO, março'], 'campera-apr': ['Campera', '12 de abril', 'Campera, abril'], 'kip-may': ['Palmela', '23 de maio', 'Palmela, maio'], 'almeirim-jun': ['Almeirim', '6 de junho', 'Almeirim, junho'], 'batalha-sep': ['Batalha', '19 de setembro', 'Batalha, setembro'], 'campera-oct': ['Campera', '18 de outubro', 'Campera, outubro'], 'endurance-nov': ['Endurance em Palmela', '1 de novembro', 'Endurance em Palmela, novembro'] },
-    coverP: 'Como foi, do KIRO em março ao endurance em novembro.',
+    coverH: 'Que época, malta!', coverP: 'Em março fomos ao KIRO só dar umas voltas. Em novembro já lutávamos num endurance de 50 minutos, dois por kart. Suámos, fizemos piões, ultrapassámos e voltámos logo para o kart : )',
     nums: ['eventos', 'pistas', 'pilotos'],
     dayH: 'pilotos num só dia', dayP: 'Campera, 12 de abril. O nosso maior dia da época. Para 24 deles foi a primeira corrida do ano.',
     gapH: 'A chegada mais renhida', gapP: 'Dimas Calcai e Alex Bashlykov. Batalha, sprint A5, na luta pelo sexto lugar. A 60 km/h são 27 centímetros. O teu ténis é mais comprido.',
@@ -179,7 +179,7 @@ async function drawPlans(p, lang) {
   const n = seed(p) % 3, t = T[lang], D = '"Sofia Sans Extra Condensed","Arial Narrow",sans-serif', G = '"Golos Text",system-ui,sans-serif', v = document.createElement('canvas'), c = v.getContext('2d');
   v.width = 1080; v.height = 1920; v.lang = lang; v.style.display = 'none'; document.body.append(v);
   try { await Promise.all(['900 200px "Sofia Sans Extra Condensed"', '600 50px "Golos Text"'].map(f => document.fonts.load(f, 'Aяã1'))); } catch (e) {}
-  const [bg, fg, box] = [['#f2c018', '#141210', '#141210'], ['#d93025', '#fbfcfa', '#fbfcfa'], ['#141210', '#fbfcfa', '#f2c018']][n % 3];
+  const [bg, fg, box] = [['#fbfcfa', '#141210', '#d93025'], ['#d93025', '#fbfcfa', '#fbfcfa'], ['#141210', '#fbfcfa', '#f2c018']][n % 3];
   c.fillStyle = bg; c.fillRect(0, 0, 1080, 1920);
   for (const y of [0, 1872]) for (let i = 0; i < 15; i++) { c.fillStyle = i % 2 ? '#fbfcfa' : n % 3 === 1 ? '#141210' : '#d93025'; const q = i * 80 - 40; c.beginPath(); c.moveTo(q + 16, y); c.lineTo(q + 96, y); c.lineTo(q + 80, y + 48); c.lineTo(q, y + 48); c.fill(); }
   c.fillStyle = fg; c.font = `600 44px ${G}`; c.fillText(p.n, 80, 250);
