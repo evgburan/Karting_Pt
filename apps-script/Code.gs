@@ -61,6 +61,7 @@ function doGet(e) {
 }
 
 function doPost(e) {
+  if (e && e.parameter && e.parameter.tg) return botHook(e);     // сообщения боту — файл Bot.gs
   var data;
   try { data = JSON.parse(e.postData.contents); } catch (err) { data = null; }
   if (!data || typeof data !== 'object') return respond({ ok: false, reason: 'invalid' });
