@@ -192,11 +192,10 @@ function fact(p, f) {
     case 'rise': return big('+' + f.n, t.rise(f.n), `${leg(f.at)}. ${t.riseP(f.q, f.p)} ${t.riseJ}`, 'y', climb(f.n));
     case 'pole': return head(t.pole(f.n), at() + ' ' + t.poleJ, '', photo('home/campera-pack.jpg', '70% 60%'));
     case 'fl': return head(t.fl, at() + ' ' + t.flJ, 'r', speed);
-    case 'champ': return head(t.beat, `${leg(f.at)}. ${t.beatP} ${t.beatJ}`, '', photo(pic(f.at[0])));
     case 'pair': return head(t.pair(esc(f.o)), `${t.pairP(f.draft)} ${f.team ? t.team(esc(f.team)) + ' ' : ''}${t.lapsN(f.laps)} ${t.pairJ}`, '', photo(pic('endurance-nov')));
     case 'solo': return head(t.solo, `${t.soloP} ${t.lapsN(f.laps)} ${f.up ? t.soloUp(f.up.toFixed(1).replace('.', t.dec)) : t.soloJ}`, '', photo(pic('endurance-nov')));
     case 'mate': return head(t.mate(esc(f.o)), `${t.mateP(f.n, f.m)} ${t.mateJ}`, 'y', dots(f.n, f.m));
-    case 'star': return head(t.star(esc(f.o)), `${t.ev[f.e][0]}, ${t.ev[f.e][1]}. ${/batalha|oct/.test(f.e) && f.r === 1 ? t.starP.late : t.starP[f.r] || t.starP[3]}`, 'r', speed);
+    case 'fight': return head(t.fight(esc(f.o)), `${t.ev[f.e][0]}, ${t.ev[f.e][1]}. ${t.fightJ}`, 'r', speed);
     case 'met': return big(f.n, t.met(f.n), t.metJ, '', photo('home/campera-start.jpg', '8% 100%'));
     case 'laps': return big(f.l, t.laps, t.lapsP(f.n), '', photo('video/batalha'));
   }
