@@ -55,6 +55,7 @@ p{margin-top:14px;max-width:34ch}
 .rows li{padding:13px 0;border-top:1px solid #fbfcfa2e;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:baseline}
 .rows b{font:800 30px/1 var(--display)}.rows span{grid-column:1/-1;color:var(--dim);font-size:15px}
 .rows em{font-style:normal;font-weight:500;font-size:15px}
+.rows.tight{margin-top:14px}.rows.tight li{padding:8px 0}.rows.tight b{font-size:24px}
 .y .rows li{border-color:#14121033}.y .rows span{color:#4b3d0c}
 .plate{display:inline-grid;place-items:center;min-width:1.5em;padding:.02em .22em 0;background:var(--plate);color:var(--ink);border-radius:.14em;font:900 1em/1.15 var(--display)}
 .y .plate{background:var(--ink);color:var(--plate)}
@@ -174,8 +175,8 @@ function season() {
     S(`${lanes('Dimas Calcai', 'Alex Bashlykov', .016)}<div class="big">${num(.016)}<small>${t.sec}</small></div><h2>${t.gapH}</h2><p>${t.gapP}</p>`, 'r'),
     S(`${climb(9)}<div class="big">+9</div><h2>${t.upH}</h2><p>${t.upP}</p>`, 'y'),
     noms(0, 3, t.nomH, 'video/onboard'), noms(3, 5, t.nomH2, 'video/podium'),
-    S(`${photo('dimasccd.jpg', '50% 30%')}<h2>${t.champH}</h2><p>${t.champP}</p>
-      <ul class="rows">${P.slice(0, 3).map((p, i) => `<li><b><span class="plate" style="display:inline-grid;color:var(--ink);font-size:24px">${i + 1}</span>&nbsp; ${esc(p.n)}</b><em>${[148, 102, 97][i]} ${t.pts([148, 102, 97][i])}</em></li>`).join('')}</ul>`),
+    S(`${photo('home/campera-pack.jpg', '70% 60%', 'd')}<h2>${t.champH}</h2><p>${t.champP}</p>
+      <ul class="rows tight">${[148, 102, 97, 90, 84, 81, 79].map((n, i) => `<li><b>${i + 1}. ${esc(P[i].n)}</b><em>${n} ${t.pts(n)}</em></li>`).join('')}</ul>`),
     S(`${photo('home/batalha-group.jpg', '50% 50%')}<h2>${t.endH}</h2><p>${t.endP}</p><div class="acts">${bot(t.send)}<button type="button" class="quiet" data-find>${t.noTg}</button></div>`)
   ];
 }
