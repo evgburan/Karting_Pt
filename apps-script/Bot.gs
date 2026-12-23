@@ -5,7 +5,7 @@
  *
  * ВКЛЮЧЕНИЕ
  *  1. Добавить этот файл в проект, обновить Code.gs, развернуть новую версию.
- *  2. Выбрать setupBot → «Выполнить». Создаст таблицу подписчиков, подключит бота к скрипту и включит напоминание.
+ *  2. Выбрать setupBot → «Выполнить». Создаст таблицу подписчиков, и подключит бота к скрипту.
  *  Выключить: botOff → «Выполнить».
  *
  * ИТОГИ СЕЗОНА 2026
@@ -47,7 +47,7 @@ function botHook(e) {
     if (key && String(e.parameter.tg) === key) {
       var u = JSON.parse(e.postData.contents);
       var cache = CacheService.getScriptCache(), seen = 'upd' + u.update_id;
-      if (!cache.get(seen)) { cache.put(seen, '1', 3600); botUpdate(u); }
+      if (!cache.get(seen)) { cache.put(seen, '1', 3600); botUpdate(u); botDaily(); }
     }
   } catch (err) {
     console.error(err);
@@ -177,6 +177,7 @@ var STAT_COLS = ['Когда', 'Событие', 'Посетитель', 'Язы
 var STAT_EVENTS = ['open', 'scroll', 'end', 'tg', 'find', 'me_open', 'me_scroll', 'me_end', 'share', 'mix', 'link'];
 
 function s26Hit(p) {
+  botDaily();
   if (STAT_EVENTS.indexOf(p.ev) < 0 || !new RegExp('^[a-z0-9]{4,20}$').test(String(p.v || ''))) return { ok: false, reason: 'invalid' };
   var cache = CacheService.getScriptCache(), k = 's26n' + Math.floor(new Date().getTime() / 60000), n = Number(cache.get(k) || 0);
   if (n > 400) return { ok: false, reason: 'busy' };       // защита таблицы от накрутки
@@ -402,7 +403,17 @@ function sendAnnounce(id, msgId) {
   say(CORE_CHAT, 'Анонс отправлен: ' + ok + (fail ? '. Не дошло: ' + fail + ' (закрыли бота)' : '') + '.');
 }
 
-// Раз в день: если до гонки неделя, готовит напоминание и кладёт его в оргчат на подтверждение
+// Раз в день, с первым обращением к боту или сайту (без таймера Google: он требует отдельного разрешения)
+function botDaily() {
+  try {
+    var cache = CacheService.getScriptCache(), k = 'daily' + dayKey(0);
+    if (!secret('BOT_HOOK') || cache.get(k)) return;
+    cache.put(k, '1', 21600);
+    weekReminder();
+  } catch (err) { console.error(err); }
+}
+
+// Если до гонки неделя, готовит напоминание и кладёт его в оргчат на подтверждение
 function weekReminder() {
   var props = PropertiesService.getScriptProperties();
   publicEvents('ru').forEach(function (ev) {
@@ -438,10 +449,8 @@ function setupBot() {
   if (!secret('BOT_SHEET')) props.setProperty('BOT_SHEET', SpreadsheetApp.create('racechat.pt — бот').getId());
   botSheet('Подписчики', SUB_COLS); botSheet('Покатушки', RIDE_COLS); botSheet('Статистика', STAT_COLS);
   if (!secret('BOT_HOOK')) props.setProperty('BOT_HOOK', Utilities.getUuid().split('-').join(''));
-  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'weekReminder') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('weekReminder').timeBased().everyDays(1).atHour(11).inTimezone(TZ).create();
   api('setMyCommands', { commands: [{ command: 'start', description: 'Меню' }], scope: { type: 'all_private_chats' } });
-  var ok = api('setWebhook', { url: WEBAPP_URL + '?tg=' + secret('BOT_HOOK'), allowed_updates: ['message', 'callback_query'], drop_pending_updates: true });
+  var ok = api('setWebhook', { url: WEBAPP_URL + '?tg=' + secret('BOT_HOOK'), allowed_updates: ['message', 'callback_query'], drop_pending_updates: false });
   console.log(ok ? 'Бот подключён' : 'Telegram не принял адрес, смотри ошибку выше');
 }
 function botOff() { console.log(api('deleteWebhook', {}) ? 'Бот отключён' : 'Не получилось'); }
